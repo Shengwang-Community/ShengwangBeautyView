@@ -6,7 +6,7 @@ target 'BeautyView' do
   use_frameworks!
 
   # Pods for BeautyView
-  pod 'AgoraRtcEngine_Special_iOS', '4.5.2.210'
+  pod 'AgoraRtcEngine_Special_iOS', '4.5.3.8'
 
   pod 'ShengwangBeautyView', :path => './ShengwangBeautyView'
   

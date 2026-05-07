@@ -2,9 +2,15 @@ package cn.shengwang.beauty.core
 
 import android.util.Log
 import io.agora.rtc2.Constants
+import io.agora.rtc2.ExtensionContext
 import io.agora.rtc2.IVideoEffectObject
 import io.agora.rtc2.RtcEngine
 import io.agora.rtc2.video.FaceShapeAreaOptions
+import kotlin.math.abs
+import org.json.JSONException
+import org.json.JSONObject
+
+
 
 /**
  * 声网美颜管理器
@@ -16,6 +22,24 @@ import io.agora.rtc2.video.FaceShapeAreaOptions
  */
 object ShengwangBeautyManager {
     private const val TAG = "ShengwangBeautyManager"
+    private const val BEAUTY_PROVIDER_NAME = "agora_video_filters_clear_vision"
+    private const val BEAUTY_EXTENSION_NAME = "clear_vision"
+    private const val BEAUTY_EVENT_KEY = "beauty"
+    private val beautyErrorCodeHints: Map<Int, String> = mapOf(
+        1700 to "ERR_VIDEOEFFECT_ASSET_INVALID: beauty 资源包无效或损坏",
+        1701 to "ERR_VIDEOEFFECT_SAVE_FAILED: beauty 配置保存失败",
+        1702 to "ERR_VIDEOEFFECT_ENGINE_INVALID: beauty 引擎状态无效",
+        1704 to "ERR_VIDEOEFFECT_NODE_NOT_ACTIVE: beauty 节点未激活",
+        1705 to "ERR_VIDEOEFFECT_INVALID_PARAM: beauty 参数无效",
+        1706 to "ERR_VIDEOEFFECT_NOT_SUPPORTED: 当前设备不支持 beauty",
+        1707 to "ERR_VIDEOEFFECT_INVALID_BUNDLE_PATH: beauty 素材路径无效"
+    )
+    private val commonErrorCodeHints: Map<Int, String> = mapOf(
+        2 to "ERR_INVALID_ARGUMENT: 传入参数无效",
+        3 to "ERR_NOT_READY: SDK 当前状态未就绪",
+        4 to "ERR_NOT_SUPPORTED: 当前设备或场景不支持该能力",
+        7 to "ERR_NOT_INITIALIZED: SDK 尚未初始化"
+    )
     private var rtcEngine: RtcEngine? = null
     private var beautyEffect: IVideoEffectObject? = null
 
@@ -36,6 +60,7 @@ object ShengwangBeautyManager {
 
     // 状态监听器
     var beautyStateListener: (() -> Unit)? = null
+    var beautyEventListener: ((String, String) -> Unit)? = null
 
     /**
      * 指定美颜 UI 的显示语言，覆盖系统语言。
@@ -53,6 +78,40 @@ object ShengwangBeautyManager {
      */
     private fun notifyBeautyStateChanged() {
         beautyStateListener?.invoke()
+    }
+
+    /**
+     * 处理扩展事件回调，仅转发 beauty 扩展发出的 "beauty" 事件。
+     * 注意：该回调线程由 RTC SDK 内部线程决定，若需更新 UI 请切回主线程。
+     */
+    fun handleExtensionEventWithContext(extContext: ExtensionContext, key: String?, value: String?) {
+        if (extContext.providerName != BEAUTY_PROVIDER_NAME ||
+            extContext.extensionName != BEAUTY_EXTENSION_NAME ||
+            key != BEAUTY_EVENT_KEY ||
+            value.isNullOrEmpty()
+        ) {
+            return
+        }
+        Log.d(
+            TAG,
+            "Beauty extension event received: key=$key, value=$value, uid=${extContext.uid}, isValid=${extContext.isValid}"
+        )
+        beautyEventListener?.invoke(key, value)
+    }
+
+    private fun printLog(errCode: Int) {
+        if (errCode == Constants.ERR_OK) {
+            return
+        }
+        val normalizedErrCode = abs(errCode)
+        val errorMsg = RtcEngine.getErrorDescription(errCode)
+        val hintText = beautyErrorCodeHints[normalizedErrCode]
+            ?: commonErrorCodeHints[normalizedErrCode]
+        val hint = hintText?.let { " ($it)" } ?: ""
+        Log.e(
+            TAG,
+            "VideoEffect API failed: errorCode=$errCode, normalizedErrorCode=$normalizedErrCode, errorMsg=$errorMsg$hint"
+        )
     }
 
     // 美颜配置
@@ -121,15 +180,21 @@ object ShengwangBeautyManager {
             
             // Destroy beautyEffect before disabling extension
             beautyEffect?.let { effect ->
-                rtcEngine?.destroyVideoEffectObject(effect)
+            val ret = rtcEngine?.destroyVideoEffectObject(effect)
+            if (ret != null) {
+                printLog(ret)
+            }
             }
             
-            rtcEngine?.enableExtension(
+            val ret = rtcEngine?.enableExtension(
                 "agora_video_filters_clear_vision",
                 "clear_vision",
                 false,
                 Constants.MediaSourceType.PRIMARY_CAMERA_SOURCE
             )
+            if (ret != null) {
+                printLog(ret)
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Error during unInitBeautySDK", e)
         } finally {
@@ -168,19 +233,30 @@ object ShengwangBeautyManager {
         }
     }
 
+    private fun enableInnerLog(enable: Boolean) {
+        val debugObj = JSONObject()
+        debugObj.put("logfile_enable", enable)
+        rtcEngine?.setExtensionProperty(
+            "agora_video_filters_clear_vision", "clear_vision",
+            "debug_param", debugObj.toString()
+        )
+    }
+
     private fun enableBeauty(enable: Boolean) {
         val effect = beautyEffect ?: return
         if (enable == beautyEnable) return
         if (enable) {
             if (beautyConfig.beautyName != null) {
-                effect.addOrUpdateVideoEffect(
+                val ret = effect.addOrUpdateVideoEffect(
                     IVideoEffectObject.VIDEO_EFFECT_NODE_ID.BEAUTY.value, beautyConfig.beautyName
                 )
+                printLog(ret)
             }
             beautyConfig.beautyEnable = true
             beautyConfig.faceShapeEnable = true
         } else {
-            effect.removeVideoEffect(IVideoEffectObject.VIDEO_EFFECT_NODE_ID.BEAUTY.value)
+            val ret = effect.removeVideoEffect(IVideoEffectObject.VIDEO_EFFECT_NODE_ID.BEAUTY.value)
+            printLog(ret)
         }
         this.beautyEnable = enable
     }
@@ -190,12 +266,14 @@ object ShengwangBeautyManager {
         if (enable == filterEnable) return
         if (enable) {
             if (beautyConfig.filterName != null) {
-                effect.addOrUpdateVideoEffect(
+                val ret = effect.addOrUpdateVideoEffect(
                     IVideoEffectObject.VIDEO_EFFECT_NODE_ID.FILTER.value, beautyConfig.filterName
                 )
+                printLog(ret)
             }
         } else {
-            effect.removeVideoEffect(IVideoEffectObject.VIDEO_EFFECT_NODE_ID.FILTER.value)
+            val ret = effect.removeVideoEffect(IVideoEffectObject.VIDEO_EFFECT_NODE_ID.FILTER.value)
+            printLog(ret)
         }
         this.filterEnable = enable
     }
@@ -205,12 +283,14 @@ object ShengwangBeautyManager {
         if (enable == makeupEnable) return
         if (enable) {
             if (beautyConfig.makeupName != null) {
-                effect.addOrUpdateVideoEffect(
+                val ret = effect.addOrUpdateVideoEffect(
                     IVideoEffectObject.VIDEO_EFFECT_NODE_ID.STYLE_MAKEUP.value, beautyConfig.makeupName
                 )
+                printLog(ret)
             }
         } else {
-            effect.removeVideoEffect(IVideoEffectObject.VIDEO_EFFECT_NODE_ID.STYLE_MAKEUP.value)
+            val ret = effect.removeVideoEffect(IVideoEffectObject.VIDEO_EFFECT_NODE_ID.STYLE_MAKEUP.value)
+            printLog(ret)
         }
         this.makeupEnable = enable
     }
@@ -220,12 +300,14 @@ object ShengwangBeautyManager {
         if (enable == stickerEnable) return
         if (enable) {
             if (beautyConfig.stickerName != null) {
-                effect.addOrUpdateVideoEffect(
+                val ret = effect.addOrUpdateVideoEffect(
                     IVideoEffectObject.VIDEO_EFFECT_NODE_ID.STICKER.value, beautyConfig.stickerName
                 )
+                printLog(ret)
             }
         } else {
-            effect.removeVideoEffect(IVideoEffectObject.VIDEO_EFFECT_NODE_ID.STICKER.value)
+            val ret = effect.removeVideoEffect(IVideoEffectObject.VIDEO_EFFECT_NODE_ID.STICKER.value)
+            printLog(ret)
         }
         this.stickerEnable = enable
     }
@@ -243,7 +325,10 @@ object ShengwangBeautyManager {
                     return
                 }
                 field = value
-                parentBeautyEffect?.addOrUpdateVideoEffect(IVideoEffectObject.VIDEO_EFFECT_NODE_ID.BEAUTY.value, value)
+                val ret = parentBeautyEffect?.addOrUpdateVideoEffect(IVideoEffectObject.VIDEO_EFFECT_NODE_ID.BEAUTY.value, value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 打开/关闭基础美颜+美肤+画质
@@ -252,7 +337,10 @@ object ShengwangBeautyManager {
             set(value) {
                 field = value
                 // Just set the parameter, don't call addOrUpdateVideoEffect to avoid overriding beauty effect
-                parentBeautyEffect?.setVideoEffectBoolParam("beauty_effect_option", "enable", value)
+                val ret = parentBeautyEffect?.setVideoEffectBoolParam("beauty_effect_option", "enable", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
                 notifyBeautyStateChanged()
             }
 
@@ -261,7 +349,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("beauty_effect_option", "smoothness") ?: 0.7f
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "smoothness", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "smoothness", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 美白 强度，取值范围为 [0.0,1.0]。
@@ -269,15 +360,22 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("beauty_effect_option", "lightness") ?: 0.7f
             set(value) {
                 field = value
-                // string 自定义美白滤镜的相对路径
-                // 此功能支持客户自定义切换
-                // 声网默认素材包中
-                // 冷白："../resource/whiten/lengbai.png"
-                // 粉白："../resource/whiten/fenbai.png"
-                // 超白："../resource/whiten/chaobai.png
-                // "默认自然白：""
-                parentBeautyEffect?.setVideoEffectStringParam("beauty_effect_option", "whiten_lut_path", "")
-                parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "lightness", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "lightness", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
+            }
+
+        // 美白 LUT 路径（自定义美白滤镜的相对路径）
+        // 声网默认素材包中：冷白："../resource/whiten/lengbai.png"，粉白："../resource/whiten/fenbai.png"，超白："../resource/whiten/chaobai.png"，默认自然白：""
+        var whitenLut: String = ""
+            set(value) {
+                if (field == value) return
+                field = value
+                val ret = parentBeautyEffect?.setVideoEffectStringParam("beauty_effect_option", "whiten_lut_path", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 红润 强度，取值范围为 [0.0,1.0]。
@@ -285,7 +383,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("beauty_effect_option", "redness") ?: 0.3f
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "redness", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "redness", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 锐化 强度，取值范围为 [0.0,1.0]。
@@ -293,7 +394,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("beauty_effect_option", "sharpness") ?: 0.6f
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "sharpness", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "sharpness", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 清晰度 强度，取值范围为 [-1.0,1.0]。
@@ -301,7 +405,21 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("beauty_effect_option", "contrast_strength") ?: 0f
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "contrast_strength", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "contrast_strength", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
+            }
+
+        // 对比度
+        var contrastFactor: Float = 0f
+            get() = parentBeautyEffect?.getVideoEffectFloatParam("beauty_effect_option", "contrast_factor") ?: 0f
+            set(value) {
+                field = value
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "contrast_factor", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 白牙 强度 取值范围为 [0.0,1.0]。
@@ -309,7 +427,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("face_buffing_option", "whiten_teeth") ?: 0f
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("face_buffing_option", "whiten_teeth", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("face_buffing_option", "whiten_teeth", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 去法令纹 强度 取值范围为 [0.0,1.0]。
@@ -317,7 +438,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("face_buffing_option", "nasolabial_fold") ?: 0.8f
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("face_buffing_option", "nasolabial_fold", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("face_buffing_option", "nasolabial_fold", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 亮眼 强度 取值范围为 [0.0,1.0]。
@@ -325,7 +449,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("face_buffing_option", "brighten_eye") ?: 0.8f
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("face_buffing_option", "brighten_eye", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("face_buffing_option", "brighten_eye", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 去眼袋/去黑眼圈 强度 取值范围为 [0.0,1.0]。
@@ -333,7 +460,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("face_buffing_option", "eye_pouch") ?: 0.8f
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("face_buffing_option", "eye_pouch", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("face_buffing_option", "eye_pouch", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // --------------------------------------------- 画质 start ----------------------------------------------------
@@ -342,7 +472,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("beauty_effect_option", "temperature") ?: 0f
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "temperature", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "temperature", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 色调 强度 取值范围为 [-1.0,1.0]。
@@ -350,7 +483,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("beauty_effect_option", "hue") ?: 0f
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "hue", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "hue", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 饱和度 强度 取值范围为 [-1.0,1.0]。
@@ -358,7 +494,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("beauty_effect_option", "saturation") ?: 0f
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "saturation", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "saturation", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 亮度 强度 取值范围为 [-1.0,1.0]。
@@ -366,7 +505,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("beauty_effect_option", "brightness") ?: 0f
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "brightness", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("beauty_effect_option", "brightness", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // ----------------------------------------- 美型 ---------------------------------------------------------------
@@ -376,7 +518,10 @@ object ShengwangBeautyManager {
             set(value) {
                 field = value
                 // Just set the parameter, don't call addOrUpdateVideoEffect to avoid overriding beauty effect
-                parentBeautyEffect?.setVideoEffectBoolParam("face_shape_beauty_option", "enable", value)
+                val ret = parentBeautyEffect?.setVideoEffectBoolParam("face_shape_beauty_option", "enable", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
                 notifyBeautyStateChanged()
             }
 
@@ -385,7 +530,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectIntParam("face_shape_beauty_option", "style") ?: 0
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectIntParam("face_shape_beauty_option", "style", value)
+                val ret = parentBeautyEffect?.setVideoEffectIntParam("face_shape_beauty_option", "style", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 美型风格强度，取值范围为 [0,100]。
@@ -393,7 +541,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectIntParam("face_shape_beauty_option", "intensity") ?: 0
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectIntParam("face_shape_beauty_option", "intensity", value)
+                val ret = parentBeautyEffect?.setVideoEffectIntParam("face_shape_beauty_option", "intensity", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 小头 对应修饰力度范围为 [0,100]，缩小整个头。
@@ -486,6 +637,16 @@ object ShengwangBeautyManager {
                 parentRtcEngine?.setFaceShapeAreaOptions(areaOption)
             }
 
+        // 小脸 对应修饰力度范围为 [0,100]，脸部整体缩小。
+        var faceSmall = 0
+            get() = parentRtcEngine?.getFaceShapeAreaOptions(FaceShapeAreaOptions.FACE_SHAPE_AREA_FACESMALL)?.shapeIntensity
+                ?: 0
+            set(value) {
+                field = value
+                val areaOption = FaceShapeAreaOptions(FaceShapeAreaOptions.FACE_SHAPE_AREA_FACESMALL, value);
+                parentRtcEngine?.setFaceShapeAreaOptions(areaOption)
+            }
+
         // 大眼 对应修饰力度范围为 [0,100]，眼睛整体放大。
         var eyeScale = 0
             get() = parentRtcEngine?.getFaceShapeAreaOptions(FaceShapeAreaOptions.FACE_SHAPE_AREA_EYESCALE)?.shapeIntensity
@@ -553,6 +714,16 @@ object ShengwangBeautyManager {
             set(value) {
                 field = value
                 val areaOption = FaceShapeAreaOptions(FaceShapeAreaOptions.FACE_SHAPE_AREA_EYEOUTERCORNER, value);
+                parentRtcEngine?.setFaceShapeAreaOptions(areaOption)
+            }
+
+        // 眼角度 对应修饰力度范围为 [-100,100]，眼旋转角度。正值为双眼向内旋转，负值为双眼向外旋转。
+        var eyeAngle = 0
+            get() = parentRtcEngine?.getFaceShapeAreaOptions(FaceShapeAreaOptions.FACE_SHAPE_AREA_EYEANGLE)?.shapeIntensity
+                ?: 0
+            set(value) {
+                field = value
+                val areaOption = FaceShapeAreaOptions(FaceShapeAreaOptions.FACE_SHAPE_AREA_EYEANGLE, value);
                 parentRtcEngine?.setFaceShapeAreaOptions(areaOption)
             }
 
@@ -696,12 +867,18 @@ object ShengwangBeautyManager {
                 }
                 field = value
                 if (value == null) {
-                    parentBeautyEffect?.removeVideoEffect(IVideoEffectObject.VIDEO_EFFECT_NODE_ID.STYLE_MAKEUP.value)
+                    val ret = parentBeautyEffect?.removeVideoEffect(IVideoEffectObject.VIDEO_EFFECT_NODE_ID.STYLE_MAKEUP.value)
+                    if (ret != null) {
+                        printLog(ret)
+                    }
                 }
                 if (makeupEnable && value != null) {
-                    parentBeautyEffect?.addOrUpdateVideoEffect(
+                    val ret = parentBeautyEffect?.addOrUpdateVideoEffect(
                         IVideoEffectObject.VIDEO_EFFECT_NODE_ID.STYLE_MAKEUP.value, value
                     )
+                    if (ret != null) {
+                        printLog(ret)
+                    }
                 }
             }
 
@@ -750,7 +927,10 @@ object ShengwangBeautyManager {
                 // 更新缓存和底层效果参数
                 makeupName?.let { name ->
                     makeupIntensityMap[name] = value
-                    parentBeautyEffect?.setVideoEffectFloatParam("style_makeup_option", "styleIntensity", value)
+                    val ret = parentBeautyEffect?.setVideoEffectFloatParam("style_makeup_option", "styleIntensity", value)
+                    if (ret != null) {
+                        printLog(ret)
+                    }
                 }
             }
 
@@ -774,7 +954,10 @@ object ShengwangBeautyManager {
             }
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("style_makeup_option", "filterStrength", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("style_makeup_option", "filterStrength", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
         // =================================== 美妆 end ==========================
 
@@ -811,8 +994,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectBoolParam("makeup_options", "enable_mu") ?: false
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectBoolParam("makeup_options", "enable_mu", value)
-                makeupName = if (value) "" else null
+                val ret = parentBeautyEffect?.setVideoEffectBoolParam("makeup_options", "enable_mu", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
                 notifyBeautyStateChanged()
             }
 
@@ -831,7 +1016,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectIntParam("makeup_options", "lipStyle") ?: 0
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectIntParam("makeup_options", "lipStyle", value)
+                val ret = parentBeautyEffect?.setVideoEffectIntParam("makeup_options", "lipStyle", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 口红颜色
@@ -839,7 +1027,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectIntParam("makeup_options", "lipColor") ?: 0
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectIntParam("makeup_options", "lipColor", value)
+                val ret = parentBeautyEffect?.setVideoEffectIntParam("makeup_options", "lipColor", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 口红强度 [0.0, 1.0]
@@ -847,7 +1038,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("makeup_options", "lipStrength") ?: 0f
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("makeup_options", "lipStrength", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("makeup_options", "lipStrength", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 腮红样式
@@ -855,7 +1049,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectIntParam("makeup_options", "blushStyle") ?: 0
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectIntParam("makeup_options", "blushStyle", value)
+                val ret = parentBeautyEffect?.setVideoEffectIntParam("makeup_options", "blushStyle", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 腮红颜色
@@ -871,7 +1068,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("makeup_options", "blushStrength") ?: 0f
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("makeup_options", "blushStrength", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("makeup_options", "blushStrength", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 修容样式
@@ -879,7 +1079,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectIntParam("makeup_options", "facialStyle") ?: 0
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectIntParam("makeup_options", "facialStyle", value)
+                val ret = parentBeautyEffect?.setVideoEffectIntParam("makeup_options", "facialStyle", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 修容强度 [0.0, 1.0]
@@ -887,7 +1090,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("makeup_options", "facialStrength") ?: 0f
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("makeup_options", "facialStrength", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("makeup_options", "facialStrength", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 眼影样式
@@ -895,7 +1101,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectIntParam("makeup_options", "shadowStyle") ?: 0
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectIntParam("makeup_options", "shadowStyle", value)
+                val ret = parentBeautyEffect?.setVideoEffectIntParam("makeup_options", "shadowStyle", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 眼影强度 [0.0, 1.0]
@@ -903,7 +1112,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("makeup_options", "shadowStrength") ?: 0f
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("makeup_options", "shadowStrength", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("makeup_options", "shadowStrength", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 修眉样式
@@ -911,7 +1123,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectIntParam("makeup_options", "browStyle") ?: 0
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectIntParam("makeup_options", "browStyle", value)
+                val ret = parentBeautyEffect?.setVideoEffectIntParam("makeup_options", "browStyle", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 修眉强度 [0.0, 1.0]
@@ -919,7 +1134,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("makeup_options", "browStrength") ?: 0f
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("makeup_options", "browStrength", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("makeup_options", "browStrength", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 睫毛样式
@@ -951,7 +1169,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectIntParam("makeup_options", "pupilStyle") ?: 0
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectIntParam("makeup_options", "pupilStyle", value)
+                val ret = parentBeautyEffect?.setVideoEffectIntParam("makeup_options", "pupilStyle", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         // 美瞳强度 [0.0, 1.0]
@@ -959,7 +1180,10 @@ object ShengwangBeautyManager {
             get() = parentBeautyEffect?.getVideoEffectFloatParam("makeup_options", "pupilStrength") ?: 0f
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("makeup_options", "pupilStrength", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("makeup_options", "pupilStrength", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
         // =================================== 自定义美妆 end ==========================
 
@@ -972,12 +1196,18 @@ object ShengwangBeautyManager {
                 }
                 field = value
                 if (value == null) {
-                    parentBeautyEffect?.removeVideoEffect(IVideoEffectObject.VIDEO_EFFECT_NODE_ID.FILTER.value)
+                    val ret = parentBeautyEffect?.removeVideoEffect(IVideoEffectObject.VIDEO_EFFECT_NODE_ID.FILTER.value)
+                    if (ret != null) {
+                        printLog(ret)
+                    }
                 }
                 if (filterEnable && value != null) {
-                    parentBeautyEffect?.addOrUpdateVideoEffect(
+                    val ret = parentBeautyEffect?.addOrUpdateVideoEffect(
                         IVideoEffectObject.VIDEO_EFFECT_NODE_ID.FILTER.value, value
                     )
+                    if (ret != null) {
+                        printLog(ret)
+                    }
                 }
             }
 
@@ -1017,7 +1247,10 @@ object ShengwangBeautyManager {
                 // 更新缓存和底层效果参数
                 filterName?.let { name ->
                     filterStrengthMap[name] = value
-                    parentBeautyEffect?.setVideoEffectFloatParam("filter_effect_option", "strength", value)
+                    val ret = parentBeautyEffect?.setVideoEffectFloatParam("filter_effect_option", "strength", value)
+                    if (ret != null) {
+                        printLog(ret)
+                    }
                 }
             }
 
@@ -1042,12 +1275,18 @@ object ShengwangBeautyManager {
                 }
                 field = value
                 if (value == null) {
-                    parentBeautyEffect?.removeVideoEffect(IVideoEffectObject.VIDEO_EFFECT_NODE_ID.STICKER.value)
+                    val ret = parentBeautyEffect?.removeVideoEffect(IVideoEffectObject.VIDEO_EFFECT_NODE_ID.STICKER.value)
+                    if (ret != null) {
+                        printLog(ret)
+                    }
                 }
                 if (stickerEnable && value != null) {
-                    parentBeautyEffect?.addOrUpdateVideoEffect(
+                    val ret = parentBeautyEffect?.addOrUpdateVideoEffect(
                         IVideoEffectObject.VIDEO_EFFECT_NODE_ID.STICKER.value, value
                     )
+                    if (ret != null) {
+                        printLog(ret)
+                    }
                 }
             }
 
@@ -1059,7 +1298,10 @@ object ShengwangBeautyManager {
             }
             set(value) {
                 field = value
-                parentBeautyEffect?.setVideoEffectFloatParam("sticker_effect_option", "strength", value)
+                val ret = parentBeautyEffect?.setVideoEffectFloatParam("sticker_effect_option", "strength", value)
+                if (ret != null) {
+                    printLog(ret)
+                }
             }
 
         /**
@@ -1080,7 +1322,10 @@ object ShengwangBeautyManager {
 
         // 重置美肤参数
         internal fun resetBeauty(nodeId: IVideoEffectObject.VIDEO_EFFECT_NODE_ID = IVideoEffectObject.VIDEO_EFFECT_NODE_ID.BEAUTY) {
-            parentBeautyEffect?.performVideoEffectAction(nodeId.value, IVideoEffectObject.VIDEO_EFFECT_ACTION.RESET)
+            val ret = parentBeautyEffect?.performVideoEffectAction(nodeId.value, IVideoEffectObject.VIDEO_EFFECT_ACTION.RESET)
+            if (ret != null) {
+                printLog(ret)
+            }
         }
 
         // 保存美颜节点
@@ -1100,7 +1345,10 @@ object ShengwangBeautyManager {
                 }
                 editor.apply()
             }
-            parentBeautyEffect?.performVideoEffectAction(nodeId.value, IVideoEffectObject.VIDEO_EFFECT_ACTION.SAVE)
+            val ret = parentBeautyEffect?.performVideoEffectAction(nodeId.value, IVideoEffectObject.VIDEO_EFFECT_ACTION.SAVE)
+            if (ret != null) {
+                printLog(ret)
+            }
         }
 
         // 恢复之前保存的模板名

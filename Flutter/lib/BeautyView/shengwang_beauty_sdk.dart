@@ -365,8 +365,8 @@ class AgoraBeautyConfig extends BeautyConfig {
   @override Future<int> getCheekbone() => _getFaceShape(FaceShapeArea.faceShapeAreaCheekbone);
   @override set cheekbone(int v) => _setFaceShape(FaceShapeArea.faceShapeAreaCheekbone, v);
 
-  @override Future<int> getFaceLength() => _getFaceShape(FaceShapeArea.faceShapeAreaFacelength);
-  @override set faceLength(int v) => _setFaceShape(FaceShapeArea.faceShapeAreaFacelength, v);
+  @override Future<int> getFaceLength() async => -(await _getFaceShape(FaceShapeArea.faceShapeAreaFacelength));
+  @override set faceLength(int v) => _setFaceShape(FaceShapeArea.faceShapeAreaFacelength, -v);
 
   @override Future<int> getFaceWidth() => _getFaceShape(FaceShapeArea.faceShapeAreaFacewidth);
   @override set faceWidth(int v) => _setFaceShape(FaceShapeArea.faceShapeAreaFacewidth, v);
@@ -376,6 +376,9 @@ class AgoraBeautyConfig extends BeautyConfig {
 
   @override Future<int> getHeadScale() => _getFaceShape(FaceShapeArea.faceShapeAreaHeadscale);
   @override set headScale(int v) => _setFaceShape(FaceShapeArea.faceShapeAreaHeadscale, v);
+
+  @override Future<int> getFaceSmall() => _getFaceShape(FaceShapeArea.faceShapeAreaFacesmall);
+  @override set faceSmall(int v) => _setFaceShape(FaceShapeArea.faceShapeAreaFacesmall, v);
 
   @override Future<int> getNoseWidth() => _getFaceShape(FaceShapeArea.faceShapeAreaNosewidth);
   @override set noseWidth(int v) => _setFaceShape(FaceShapeArea.faceShapeAreaNosewidth, v);
@@ -403,6 +406,9 @@ class AgoraBeautyConfig extends BeautyConfig {
 
   @override Future<int> getEyeDistance() => _getFaceShape(FaceShapeArea.faceShapeAreaEyedistance);
   @override set eyeDistance(int v) => _setFaceShape(FaceShapeArea.faceShapeAreaEyedistance, v);
+
+  @override Future<int> getEyeAngle() => _getFaceShape(FaceShapeArea.faceShapeAreaEyeangle);
+  @override set eyeAngle(int v) => _setFaceShape(FaceShapeArea.faceShapeAreaEyeangle, v);
 
   @override Future<int> getEyeLid() => _getFaceShape(FaceShapeArea.faceShapeAreaLowereyelid);
   @override set eyeLid(int v) => _setFaceShape(FaceShapeArea.faceShapeAreaLowereyelid, v);
