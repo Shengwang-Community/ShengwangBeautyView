@@ -211,6 +211,11 @@ internal class BeautyPageBuilder: IPageBuilder {
         addFaceShapeItem(&items, name: "beauty_face_shape_eye_lid", icon: UIImage.beautyIcon(named: "beauty_ic_face_shape_eye_lid"), value: Float(beautyConfig.eyeLid), valueRange: 0.0...100.0) { [weak self] value in
             self?.beautyConfig.eyeLid = Int32(value)
         }
+      
+        // Eye Angle
+        addFaceShapeItem(&items, name: "beauty_face_shape_eye_angle", icon: UIImage.beautyIcon(named: "beauty_ic_face_shape_eye_angle"), value: Float(beautyConfig.eyeAngle), valueRange: -100.0...100.0) { [weak self] value in
+            self?.beautyConfig.eyeAngle = Int32(value)
+        }
         
         // 20. Eye inner corner (inner eye corner)
         addFaceShapeItem(&items, name: "beauty_face_shape_inner_corner", icon: UIImage.beautyIcon(named: "beauty_ic_face_shape_inner_corner"), value: Float(beautyConfig.eyeInnerCorner), valueRange: -100.0...100.0) { [weak self] value in

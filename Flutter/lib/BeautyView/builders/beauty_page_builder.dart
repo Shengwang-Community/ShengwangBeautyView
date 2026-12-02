@@ -146,7 +146,7 @@ class BeautyPageBuilder implements IPageBuilder {
 
     _addFace(items, 'beauty_face_shape_face_length',
         'beauty_ic_face_shape_face_length', (await beautyConfig.getFaceLength()).toDouble(),
-        minValue: -100, onChanged: (v) => beautyConfig.faceLength = v.toInt());
+        onChanged: (v) => beautyConfig.faceLength = v.toInt());
 
     _addFace(items, 'beauty_face_shape_face_width',
         'beauty_ic_face_shape_face_width', (await beautyConfig.getFaceWidth()).toDouble(),
@@ -199,6 +199,10 @@ class BeautyPageBuilder implements IPageBuilder {
     _addFace(items, 'beauty_face_shape_eye_lid',
         'beauty_ic_face_shape_eye_lid', (await beautyConfig.getEyeLid()).toDouble(),
         onChanged: (v) => beautyConfig.eyeLid = v.toInt());
+
+    _addFace(items, 'beauty_face_shape_eye_angle',
+        'beauty_ic_face_shape_eye_angle', (await beautyConfig.getEyeAngle()).toDouble(),
+        minValue: -100, onChanged: (v) => beautyConfig.eyeAngle = v.toInt());
 
     _addFace(items, 'beauty_face_shape_inner_corner',
         'beauty_ic_face_shape_inner_corner', (await beautyConfig.getEyeInnerCorner()).toDouble(),
@@ -337,6 +341,8 @@ abstract class BeautyConfig {
   set foreHead(int v);
   Future<int> getHeadScale();
   set headScale(int v);
+  Future<int> getFaceSmall();
+  set faceSmall(int v);
   Future<int> getNoseWidth();
   set noseWidth(int v);
   Future<int> getNoseRoot();
@@ -357,6 +363,8 @@ abstract class BeautyConfig {
   set eyeDistance(int v);
   Future<int> getEyeLid();
   set eyeLid(int v);
+  Future<int> getEyeAngle();
+  set eyeAngle(int v);
   Future<int> getEyeInnerCorner();
   set eyeInnerCorner(int v);
   Future<int> getEyeOuterCorner();

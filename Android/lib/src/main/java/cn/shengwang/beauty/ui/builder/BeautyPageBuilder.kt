@@ -406,6 +406,16 @@ internal class BeautyPageBuilder(
         ) { value ->
             beautyConfig.eyeLid = value
         }
+        // 眼角度
+        addFaceShapeItem(
+            items,
+            R.string.beauty_face_shape_eye_angle,
+            R.drawable.beauty_ic_face_shape_eye_angle,
+            beautyConfig.eyeAngle,
+            valueRange = -100f..100f
+        ) { value ->
+            beautyConfig.eyeAngle = value
+        }
         // 内眼角
         addFaceShapeItem(
             items,
