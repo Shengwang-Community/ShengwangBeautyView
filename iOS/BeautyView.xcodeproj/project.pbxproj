@@ -3,40 +3,43 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 77;
+	objectVersion = 53;
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0E8E47E869BC473188E05AD7 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = C45A5C823E42D67D8C70EEE7 /* Localizable.strings */; };
+		2AE6B8C57E6EB6BDCE0F6992 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 6171828F86E3AADD6E65FAD5 /* LaunchScreen.storyboard */; };
+		3FBA80B7FD6651ACC7964692 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 2488EE72602D792846A561BF /* Localizable.strings */; };
+		41536E82AB83386E28B17AA5 /* AgoraBeautyMaterial.bundle in Resources */ = {isa = PBXBuildFile; fileRef = A5D620FF7CA91CDFB59B12B9 /* AgoraBeautyMaterial.bundle */; };
+		7E852BD90ADBE8C1DD632DE0 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87A7C5F1A011920D4414B842 /* MainViewController.swift */; };
 		9187254BF1056E1A67E3084C /* Pods_BeautyView.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9238E07B153E608FE20653C6 /* Pods_BeautyView.framework */; };
+		9C44B3844F7286D058FD6750 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 529C7E319F7DAE565EA2BA60 /* AppDelegate.swift */; };
+		9E89CEBC39E0472DD98CA261 /* ExampleViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1BDA9188B84857D03364012 /* ExampleViewController.swift */; };
+		B4C76233920F88FB1ACFECAD /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DBADF66A88334F8763BEE09 /* SceneDelegate.swift */; };
+		B88A3F612149B0CFF6C77DDF /* Utils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6919539A785974C7D811EF58 /* Utils.swift */; };
+		D5122A932850C16CE247D74B /* KeyCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC51E098C66881BEBF415332 /* KeyCenter.swift */; };
+		EFF8A3C35FF11AB668889BFB /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = C11B4BF68DB19DF496BA784A /* Main.storyboard */; };
+		F56EDC9499F71813307A7EBA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3C3AE9D3F1267B5CFBFB90A5 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		2488EE72602D792846A561BF /* Localizable.strings */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; path = Localizable.strings; sourceTree = "<group>"; };
+		3C3AE9D3F1267B5CFBFB90A5 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		529C7E319F7DAE565EA2BA60 /* AppDelegate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		6171828F86E3AADD6E65FAD5 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
+		6919539A785974C7D811EF58 /* Utils.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Utils.swift; sourceTree = "<group>"; };
+		7DBADF66A88334F8763BEE09 /* SceneDelegate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		87A7C5F1A011920D4414B842 /* MainViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
 		8DA0E2DB5425C85BA345A7B7 /* Pods-BeautyView.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BeautyView.release.xcconfig"; path = "Target Support Files/Pods-BeautyView/Pods-BeautyView.release.xcconfig"; sourceTree = "<group>"; };
 		9238E07B153E608FE20653C6 /* Pods_BeautyView.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_BeautyView.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		A5D620FF7CA91CDFB59B12B9 /* AgoraBeautyMaterial.bundle */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = "wrapper.plug-in"; path = AgoraBeautyMaterial.bundle; sourceTree = "<group>"; };
 		AB011ACA2F22053500E5522C /* BeautyView.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BeautyView.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AC51E098C66881BEBF415332 /* KeyCenter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyCenter.swift; sourceTree = "<group>"; };
+		C11B4BF68DB19DF496BA784A /* Main.storyboard */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file.storyboard; path = Main.storyboard; sourceTree = "<group>"; };
+		C1BDA9188B84857D03364012 /* ExampleViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ExampleViewController.swift; sourceTree = "<group>"; };
 		C2339E053B3DF6FD733AA193 /* Pods-BeautyView.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BeautyView.debug.xcconfig"; path = "Target Support Files/Pods-BeautyView/Pods-BeautyView.debug.xcconfig"; sourceTree = "<group>"; };
+		C45A5C823E42D67D8C70EEE7 /* Localizable.strings */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; path = Localizable.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
-
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		AB4400872F273A9800F04392 /* Exceptions for "BeautyView" folder in "BeautyView" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				General/Info.plist,
-			);
-			target = AB011AC92F22053500E5522C /* BeautyView */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
-/* Begin PBXFileSystemSynchronizedRootGroup section */
-		AB011ACC2F22053500E5522C /* BeautyView */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				AB4400872F273A9800F04392 /* Exceptions for "BeautyView" folder in "BeautyView" target */,
-			);
-			path = BeautyView;
-			sourceTree = "<group>";
-		};
-/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		AB011AC72F22053500E5522C /* Frameworks */ = {
@@ -59,6 +62,23 @@
 			path = Pods;
 			sourceTree = "<group>";
 		};
+		39FD2065EC55B0B5DDA95622 /* Base.lproj */ = {
+			isa = PBXGroup;
+			children = (
+				6171828F86E3AADD6E65FAD5 /* LaunchScreen.storyboard */,
+				C11B4BF68DB19DF496BA784A /* Main.storyboard */,
+			);
+			path = Base.lproj;
+			sourceTree = "<group>";
+		};
+		55321790013E6B302D91ECF9 /* zh-Hans.lproj */ = {
+			isa = PBXGroup;
+			children = (
+				2488EE72602D792846A561BF /* Localizable.strings */,
+			);
+			path = "zh-Hans.lproj";
+			sourceTree = "<group>";
+		};
 		8771608D29F0F2FDFDBD6A89 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
@@ -67,13 +87,26 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		9B0A88EEF03FB0536833987E /* General */ = {
+			isa = PBXGroup;
+			children = (
+				529C7E319F7DAE565EA2BA60 /* AppDelegate.swift */,
+				3C3AE9D3F1267B5CFBFB90A5 /* Assets.xcassets */,
+				39FD2065EC55B0B5DDA95622 /* Base.lproj */,
+				7DBADF66A88334F8763BEE09 /* SceneDelegate.swift */,
+				C681218FDBA37C4D8EB58A9E /* en.lproj */,
+				55321790013E6B302D91ECF9 /* zh-Hans.lproj */,
+			);
+			path = General;
+			sourceTree = "<group>";
+		};
 		AB011AC12F22053500E5522C = {
 			isa = PBXGroup;
 			children = (
-				AB011ACC2F22053500E5522C /* BeautyView */,
 				AB011ACB2F22053500E5522C /* Products */,
 				399EB66C0F67F9077D200BC8 /* Pods */,
 				8771608D29F0F2FDFDBD6A89 /* Frameworks */,
+				BD3E9373ADD8A19E2EAEED5A /* BeautyView */,
 			);
 			sourceTree = "<group>";
 		};
@@ -83,6 +116,35 @@
 				AB011ACA2F22053500E5522C /* BeautyView.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		BA9339DC0C1B8F3B4D9E4FCF /* Example */ = {
+			isa = PBXGroup;
+			children = (
+				C1BDA9188B84857D03364012 /* ExampleViewController.swift */,
+				87A7C5F1A011920D4414B842 /* MainViewController.swift */,
+				6919539A785974C7D811EF58 /* Utils.swift */,
+			);
+			path = Example;
+			sourceTree = "<group>";
+		};
+		BD3E9373ADD8A19E2EAEED5A /* BeautyView */ = {
+			isa = PBXGroup;
+			children = (
+				A5D620FF7CA91CDFB59B12B9 /* AgoraBeautyMaterial.bundle */,
+				BA9339DC0C1B8F3B4D9E4FCF /* Example */,
+				9B0A88EEF03FB0536833987E /* General */,
+				AC51E098C66881BEBF415332 /* KeyCenter.swift */,
+			);
+			path = BeautyView;
+			sourceTree = "<group>";
+		};
+		C681218FDBA37C4D8EB58A9E /* en.lproj */ = {
+			isa = PBXGroup;
+			children = (
+				C45A5C823E42D67D8C70EEE7 /* Localizable.strings */,
+			);
+			path = en.lproj;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -102,9 +164,6 @@
 			buildRules = (
 			);
 			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				AB011ACC2F22053500E5522C /* BeautyView */,
 			);
 			name = BeautyView;
 			productName = BeautyView;
@@ -127,6 +186,7 @@
 				};
 			};
 			buildConfigurationList = AB011AC52F22053500E5522C /* Build configuration list for PBXProject "BeautyView" */;
+			compatibilityVersion = "Xcode 2.4";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -135,8 +195,6 @@
 				"zh-Hans",
 			);
 			mainGroup = AB011AC12F22053500E5522C;
-			minimizedProjectReferenceProxies = 1;
-			preferredProjectObjectVersion = 77;
 			productRefGroup = AB011ACB2F22053500E5522C /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -151,6 +209,12 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				41536E82AB83386E28B17AA5 /* AgoraBeautyMaterial.bundle in Resources */,
+				F56EDC9499F71813307A7EBA /* Assets.xcassets in Resources */,
+				2AE6B8C57E6EB6BDCE0F6992 /* LaunchScreen.storyboard in Resources */,
+				EFF8A3C35FF11AB668889BFB /* Main.storyboard in Resources */,
+				0E8E47E869BC473188E05AD7 /* Localizable.strings in Resources */,
+				3FBA80B7FD6651ACC7964692 /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -220,6 +284,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9E89CEBC39E0472DD98CA261 /* ExampleViewController.swift in Sources */,
+				7E852BD90ADBE8C1DD632DE0 /* MainViewController.swift in Sources */,
+				B88A3F612149B0CFF6C77DDF /* Utils.swift in Sources */,
+				9C44B3844F7286D058FD6750 /* AppDelegate.swift in Sources */,
+				B4C76233920F88FB1ACFECAD /* SceneDelegate.swift in Sources */,
+				D5122A932850C16CE247D74B /* KeyCenter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -237,7 +307,7 @@
 				DEVELOPMENT_TEAM = 48TB6ZZL5S;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = BeautyView/General/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -262,7 +332,7 @@
 				DEVELOPMENT_TEAM = 48TB6ZZL5S;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = BeautyView/General/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

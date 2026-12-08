@@ -93,6 +93,8 @@ object ShengwangBeautyManager {
             return false
         }
 
+
+//        rtcEngine.setExtensionProperty("agora_video_filters_clear_vision", "clear_vision", "face_authenticity_option", "true")
         // only in debug mode
 //        enableInnerLog(true)
 

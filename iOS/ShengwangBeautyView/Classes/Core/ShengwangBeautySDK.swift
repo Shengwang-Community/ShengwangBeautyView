@@ -1087,6 +1087,11 @@ import AgoraRtcKit
             self.rtcEngine = nil
             return false
         }
+
+//      rtcEngine.setExtensionPropertyWithVendor("agora_video_filters_clear_vision",
+//                                               extension: "clear_vision",
+//                                               key: "face_authenticity_option",
+//                                               value: "true")
         
         // Enable beauty by default
         enable(true)
