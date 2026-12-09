@@ -10,6 +10,9 @@ import cn.shengwang.videobeauty.databinding.ActivityBeautyMainBinding
 import cn.shengwang.videobeauty.utils.FileUtil
 import kotlinx.coroutines.*
 import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
+import java.util.Locale
 import androidx.core.content.edit
 
 class BeautyMainActivity : BaseActivity<ActivityBeautyMainBinding>() {
@@ -93,12 +96,29 @@ class BeautyMainActivity : BaseActivity<ActivityBeautyMainBinding>() {
         val materialDir = File(filesDir, MATERIAL)
         migrateLegacyMaterial(materialDir)
 
-        val expectedMd5 = runCatching {
-            assets.open("zip.md5").bufferedReader().use { it.readText().trim() }
-        }.getOrNull()?.takeIf { it.isNotEmpty() } ?: run {
-            Log.e(TAG, "无法读取美颜资源包 MD5")
-            return null
+        // zip.md5 是可选的；缺失或无效时自动计算 ZIP 的 MD5，不能阻断资源初始化。
+        val suppliedMd5 = try {
+            assets.open("zip.md5").bufferedReader().use { it.readText() }
+                .trim().removePrefix("\uFEFF").trim()
+        } catch (_: IOException) {
+            null
         }
+        val expectedMd5 = suppliedMd5?.takeIf { it.matches(Regex("[0-9a-fA-F]{32}")) }
+            ?.lowercase(Locale.ROOT) ?: try {
+                val digest = MessageDigest.getInstance("MD5")
+                assets.open("$MATERIAL.zip").use { input ->
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    var count = input.read(buffer)
+                    while (count != -1) {
+                        digest.update(buffer, 0, count)
+                        count = input.read(buffer)
+                    }
+                }
+                digest.digest().joinToString("") { "%02x".format(it) }
+            } catch (e: IOException) {
+                Log.e(TAG, "无法读取美颜资源包 $MATERIAL.zip", e)
+                return null
+            }
         val savedMd5 = prefs.getString("md5", null)
         val ready = isMaterialReady(materialDir)
 
