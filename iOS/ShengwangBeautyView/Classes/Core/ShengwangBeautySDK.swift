@@ -1021,14 +1021,33 @@ import AgoraRtcKit
     
     // MARK: - Public Methods
     
-    /// Initialize beauty SDK with external AgoraBeautyMaterial.bundle path
-    /// Caller must provide the path to AgoraBeautyMaterial.bundle (obtain from technical support).
-    /// - Parameters:
-    ///   - rtcEngine: Agora RTC Engine instance
-    ///   - materialBundlePath: Full path to AgoraBeautyMaterial.bundle (e.g. from Bundle.main or app sandbox)
-    /// - Returns: Whether initialization succeeded
+    /// Initialize with v2 detection, false-positive filtering enabled, and landmarks hidden.
     @discardableResult
     @objc public func initBeautySDK(rtcEngine: AgoraRtcEngineKit, materialBundlePath: String) -> Bool {
+        return initBeautySDK(
+            rtcEngine: rtcEngine,
+            materialBundlePath: materialBundlePath,
+            useV2Detector: true
+        )
+    }
+
+    /// Initialize beauty SDK with external AgoraBeautyMaterial.bundle path.
+    /// - Parameters:
+    ///   - rtcEngine: Agora RTC Engine instance
+    ///   - materialBundlePath: Full path to AgoraBeautyMaterial.bundle
+    ///   - useV2Detector: Select the external v2 chain when true, or embedded v1 when false.
+    ///   - enableFaceAuthenticity: Enable false-positive filtering. Defaults to true.
+    ///   - showLandmark: Display face landmarks. Defaults to false.
+    /// - Returns: Whether initialization succeeded
+    /// Caller must provide the path to AgoraBeautyMaterial.bundle (obtain from technical support).
+    @discardableResult
+    @objc public func initBeautySDK(
+        rtcEngine: AgoraRtcEngineKit,
+        materialBundlePath: String,
+        useV2Detector: Bool,
+        enableFaceAuthenticity: Bool = true,
+        showLandmark: Bool = false
+    ) -> Bool {
         guard !materialBundlePath.isEmpty, FileManager.default.fileExists(atPath: materialBundlePath) else {
             print("[BeautySDK] ERROR: Invalid or missing material bundle path: \(materialBundlePath)")
             return false
@@ -1047,7 +1066,13 @@ import AgoraRtcKit
             materialPath = materialBundlePath
         }
         
-        return initBeautySDKInternal(materialPath: materialPath, rtcEngine: rtcEngine)
+        return initBeautySDKInternal(
+            materialPath: materialPath,
+            rtcEngine: rtcEngine,
+            useV2Detector: useV2Detector,
+            enableFaceAuthenticity: enableFaceAuthenticity,
+            showLandmark: showLandmark
+        )
     }
     
     /// Internal method to initialize beauty SDK with material path
@@ -1055,7 +1080,13 @@ import AgoraRtcKit
     ///   - materialPath: Beauty resource file path
     ///   - rtcEngine: Agora RTC Engine instance
     /// - Returns: Whether initialization succeeded
-    private func initBeautySDKInternal(materialPath: String, rtcEngine: AgoraRtcEngineKit) -> Bool {
+    private func initBeautySDKInternal(
+        materialPath: String,
+        rtcEngine: AgoraRtcEngineKit,
+        useV2Detector: Bool,
+        enableFaceAuthenticity: Bool,
+        showLandmark: Bool
+    ) -> Bool {
         self.rtcEngine = rtcEngine
         
         // Enable extension
@@ -1072,9 +1103,34 @@ import AgoraRtcKit
             return false
         }
 
-        // only for debug
-//        enableInnerLog(enable: true)
-        
+        // Configure the complete face chain before creating the effect object.
+        // The extension reads these options while its face models are created;
+        // setting them afterward would leave the first stream on the old chain.
+        let faceOptions: [(String, String)] = [
+            ("face_detector_option", useV2Detector ? "v2" : "v1"),
+            ("face_landmark_model_option", "60M"),
+            ("face_authenticity_option", enableFaceAuthenticity ? "true" : "false")
+        ]
+        print(
+            "[BeautySDK] Requested face chain: \(useV2Detector ? "v2 external" : "v1 embedded"), " +
+            "authenticity=\(enableFaceAuthenticity ? "enabled" : "disabled"), " +
+            "show_landmark=\(showLandmark ? "enabled" : "disabled")"
+        )
+        for (key, value) in faceOptions {
+            let result = rtcEngine.setExtensionPropertyWithVendor(
+                "agora_video_filters_clear_vision",
+                extension: "clear_vision",
+                key: key,
+                value: value,
+                sourceType: .primaryCamera
+            )
+            if result != 0 {
+                print("[BeautySDK] Failed to configure \(key)=\(value), errorCode: \(result)")
+                self.rtcEngine = nil
+                return false
+            }
+        }
+
         // Create VideoEffectObject
         // iOS: agorakit.createVideoEffectObject(bundlePath:sourceType:)
         beautyEffect = rtcEngine.createVideoEffectObject(
@@ -1087,6 +1143,8 @@ import AgoraRtcKit
             self.rtcEngine = nil
             return false
         }
+
+        setShowLandmark(showLandmark)
         
         // Enable beauty by default
         enable(true)
@@ -1099,16 +1157,17 @@ import AgoraRtcKit
         return true
     }
 
-    private func enableInnerLog(enable: Bool) {
-        let dict = ["logfile_enable" : enable] as [String : Any]
-        let data = try? JSONSerialization.data(withJSONObject: dict, options: [])
-        let str = String(data: data!, encoding: String.Encoding.utf8) ?? ""
-        self.rtcEngine?.setExtensionPropertyWithVendor(
+    private func setShowLandmark(_ enable: Bool) {
+        let value = enable ? "{\"show_landmark\":true}" : "{\"show_landmark\":false}"
+        let result = rtcEngine?.setExtensionPropertyWithVendor(
             "agora_video_filters_clear_vision",
             extension: "clear_vision",
             key: "debug_param",
-            value: str
+            value: value
         )
+        if result != 0 {
+            print("[BeautySDK] Failed to set show_landmark=\(enable), errorCode: \(String(describing: result))")
+        }
     }
     
     /// Uninitialize beauty SDK

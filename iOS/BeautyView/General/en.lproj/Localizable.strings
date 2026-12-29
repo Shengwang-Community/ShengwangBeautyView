@@ -13,6 +13,8 @@
 /* Main View Controller */
 "Start Preview" = "Start Preview";
 "Beauty View Example" = "Beauty View Example";
+"face_authenticity_switch" = "Enable false-positive filtering";
+"show_landmark_switch" = "Show face landmarks";
 
 /* Alert */
 "beauty_setting_saved_info" = "Beauty settings saved";

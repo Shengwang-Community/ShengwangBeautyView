@@ -15,4 +15,6 @@
     <string name="channel_name_hint">Input channel</string>
     <string name="join_channel_button">Join Channel</string>
     <string name="loading_beauty_resources">Loading beauty resources…</string>
+    <string name="face_authenticity_switch">Enable false-positive filtering</string>
+    <string name="show_landmark_switch">Show face landmarks</string>
 </resources>

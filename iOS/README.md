@@ -34,6 +34,11 @@ pod install
 
 然后用 Xcode 打开 **`BeautyView.xcworkspace`**（勿打开 `.xcodeproj`）。
 
+初始化参数已与 Android 本地改动对齐，需要配套支持 `face_detector_option=v1|v2`、
+`face_authenticity_option` 和 `debug_param.show_landmark` 的原生扩展库。
+本次改动仅涉及仓库中的上层代码和资源配置，不包含原生扩展库的编译或替换；
+原生库需由 SDK 提供方另行提供，当前 Pod 版本不代表已经支持上述选项。
+
 ### 2. 配置 App ID
 
 工程内**构建脚本**会在**首次编译时**自动从 `KeyCenter.swift.example` 生成 `KeyCenter.swift`。若在工程中尚未看到 `KeyCenter.swift`，先执行一次编译（⌘B），脚本会创建该文件并在未配置时提示你填写 App ID。
@@ -52,7 +57,8 @@ static let AppId: String = "your_actual_app_id_here"
 使用美颜功能需单独提供 **AgoraBeautyMaterial.bundle** 材料包，组件不包含该资源。
 
 - **获取方式**：联系声网技术支持获取 AgoraBeautyMaterial.bundle。
-- **放置方式**：将 **AgoraBeautyMaterial.bundle** 拖入 Demo 工程（如 `BeautyView/Example` 目录），按 Xcode 提示勾选 Target 即可。
+- **放置方式**：将材料包放到 **`BeautyView/AgoraBeautyMaterial.bundle`**，工程已包含该资源引用。
+- **资源准备**：首页在后台将材料包复制到沙盒；沿用原有的整包复制与版本判断逻辑，不依赖额外的资源构建脚本。
 
 ### 4. 运行 Demo
 
@@ -78,7 +84,7 @@ pod 'ShengwangBeautyView', :path => './ShengwangBeautyView'
    - 初始化时传入**沙盒路径**给 `initBeautySDK(rtcEngine:materialBundlePath:)`。
    - 若传入只读路径（如 Main Bundle），美颜参数将无法持久保存。
    - 材料包如何进入沙盒由业务自行决定（如拷贝、下载等）。
-   - 可参考 Demo 中 `prepareBeautyResources()` 及 extension 内实现。
+   - 可参考 Demo 中 `MainViewController.swift` 的 `prepareBeautyResources()`。
 
 ---
 
@@ -86,6 +92,28 @@ pod 'ShengwangBeautyView', :path => './ShengwangBeautyView'
 
 集成后的初始化、创建美颜视图、保存/重置等用法，请直接参考 Demo 工程中的 **`BeautyView/Example/ExampleViewController.swift`**。  
 工程为 Objective-C 时，可通过 `@import ShengwangBeautyView` 或 Xcode 生成的 `-Swift.h` 调用。
+
+Demo 首页与 Android 一致：默认选择 `v2`，可切换 `v1`；“开启误检过滤”默认开启，
+“显示人脸关键点”默认关闭，中英文文案随系统语言切换。三个选择在进入预览时传入初始化接口：
+
+```swift
+ShengwangBeautySDK.shared.initBeautySDK(
+    rtcEngine: rtcEngine,
+    materialBundlePath: beautyMaterialPath,
+    useV2Detector: true,
+    enableFaceAuthenticity: true,
+    showLandmark: false
+)
+```
+
+原双参数初始化接口保留，默认值与上述调用一致。检测链和模型参数在创建效果对象前设置；
+切换检测链需要退出预览后重新进入。关键点显示在效果对象创建后通过 `debug_param` 设置，
+该调试参数设置失败只记录日志，不影响其他美颜功能初始化。
+
+两端均固定 `face_landmark_model_option=60M`；材料包的
+`beauty_material_functional/model/` 下需要包含 `YOLOX_v9_v17_256_fp16.bin`、
+`beauty_auth_60m.bin` 和 `beauty_auth_110m.bin`，使用与 Android 相同版本的三个文件。
+`v1` 使用内置旧检测链，`v2` 使用外置新检测链；不再使用 `old_v9/` 目录。
 
 ---
 

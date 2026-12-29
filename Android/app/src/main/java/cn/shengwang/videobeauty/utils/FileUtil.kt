@@ -2,12 +2,10 @@ package cn.shengwang.videobeauty.utils
 
 import android.content.Context
 import android.util.Log
-import java.io.BufferedInputStream
 import java.io.File
-import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.util.zip.CRC32
 import java.util.zip.ZipFile
-import java.util.zip.ZipInputStream
 
 /**
  * 文件工具类
@@ -82,7 +80,7 @@ object FileUtil {
      * @param zipPath ZIP 文件路径
      * @param destPath 解压目标目录
      * @param callback 进度回调（可选）
-     * @param templatesOnly 是否只解压根 config.json 和模板目录
+     * @param filterOnly 是否只更新滤镜、贴纸和模型目录（用于增量更新）
      * @return 解压成功返回 true，失败返回 false
      */
     fun unzipWithProgress(
@@ -91,45 +89,69 @@ object FileUtil {
         callback: ProgressCallback? = null,
         templatesOnly: Boolean = false
     ): Boolean {
-        val total = runCatching { ZipFile(zipPath).use { it.size() } }.getOrDefault(0)
-        if (total == 0) return false
-
         return runCatching {
-            File(destPath).mkdirs()
-            ZipInputStream(BufferedInputStream(FileInputStream(zipPath))).use { zis ->
+            // 按中央目录读取，兼容 STORED 空文件携带 data descriptor 的素材包。
+            ZipFile(zipPath).use { zip ->
+                val total = zip.size()
+                check(total > 0) { "ZIP contains no entries: $zipPath" }
+                val destination = File(destPath).canonicalFile
+                check(destination.isDirectory || destination.mkdirs()) {
+                    "Cannot create extraction directory: $destPath"
+                }
+                val destinationPrefix = destination.path + File.separator
+                val entries = zip.entries()
                 var count = 0
                 var lastProgress = -1
                 val buffer = ByteArray(BUFFER_SIZE)
 
-                generateSequence { zis.nextEntry }.forEach { entry ->
+                while (entries.hasMoreElements()) {
+                    val entry = entries.nextElement()
                     val name = entry.name
-                    
-                    // 模板更新还需要同步根 config.json。
-                    if (templatesOnly && !isTemplateOrConfig(name)) {
-                        zis.closeEntry()
-                        count++
-                        return@forEach
-                    }
 
-                    File(destPath, name).apply {
-                        if (entry.isDirectory) mkdirs()
-                        else {
-                            parentFile?.mkdirs()
-                            FileOutputStream(this).use { out ->
-                                generateSequence { zis.read(buffer).takeIf { it > 0 } }
-                                    .forEach { out.write(buffer, 0, it) }
+                    // 模型也随素材包更新；否则升级 APK 后会继续使用缓存中的旧模型。
+                    val isModel = name.startsWith("beauty_material_functional/model/")
+                    if (!filterOnly || isFilterOrSticker(name) || isModel) {
+                        val target = File(destination, name).canonicalFile
+                        check(target.path.startsWith(destinationPrefix)) {
+                            "ZIP entry is outside extraction directory: $name"
+                        }
+                        if (entry.isDirectory) {
+                            check(target.isDirectory || target.mkdirs()) {
+                                "Cannot create directory for ZIP entry: $name"
+                            }
+                        } else {
+                            val parent = target.parentFile
+                            check(parent != null && (parent.isDirectory || parent.mkdirs())) {
+                                "Cannot create parent directory for ZIP entry: $name"
+                            }
+                            var size = 0L
+                            val crc = CRC32()
+                            zip.getInputStream(entry).use { input ->
+                                FileOutputStream(target).use { out ->
+                                    while (true) {
+                                        val length = input.read(buffer)
+                                        if (length == -1) break
+                                        out.write(buffer, 0, length)
+                                        crc.update(buffer, 0, length)
+                                        size += length
+                                    }
+                                }
+                            }
+                            check(size == entry.size && crc.value == entry.crc) {
+                                "ZIP entry verification failed: $name, " +
+                                    "size=$size/${entry.size}, crc=${crc.value}/${entry.crc}"
                             }
                         }
                     }
-                    zis.closeEntry()
                     count++
-                    
+
                     val progress = count * 100 / total
                     if (progress != lastProgress) {
                         lastProgress = progress
                         callback?.onProgress(progress, "正在解压资源文件...")
                     }
                 }
+                check(count == total) { "ZIP extraction incomplete: $count/$total entries" }
             }
             File(zipPath).delete()
             true

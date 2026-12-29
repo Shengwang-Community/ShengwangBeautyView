@@ -137,7 +137,18 @@ class BeautyExampleActivity : BaseActivity<ActivityBeautyExampleBinding>() {
         Log.d(TAG, "Initializing beauty manager with material path: $path")
 
         // 初始化美颜 SDK
-        val success = ShengwangBeautyManager.initBeautySDK(path, rtcEngine!!)
+        val useV2 = intent.getBooleanExtra(BeautyMainActivity.EXTRA_USE_V2, true)
+        val enableFaceAuthenticity = intent.getBooleanExtra(
+            BeautyMainActivity.EXTRA_ENABLE_FACE_AUTHENTICITY, true
+        )
+        val showLandmark = intent.getBooleanExtra(BeautyMainActivity.EXTRA_SHOW_LANDMARK, false)
+        val success = ShengwangBeautyManager.initBeautySDK(
+            path,
+            rtcEngine!!,
+            useV2Detector = useV2,
+            enableFaceAuthenticity = enableFaceAuthenticity,
+            showLandmark = showLandmark
+        )
         if (success) {
             // 初始化成功后，默认开启美颜
             ShengwangBeautyManager.enable(true)

@@ -3,11 +3,22 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 77;
+	objectVersion = 54;
 	objects = {
 
 /* Begin PBXBuildFile section */
 		9187254BF1056E1A67E3084C /* Pods_BeautyView.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9238E07B153E608FE20653C6 /* Pods_BeautyView.framework */; };
+		A10000000000000000000001 /* General/AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000001 /* General/AppDelegate.swift */; };
+		A10000000000000000000002 /* General/SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* General/SceneDelegate.swift */; };
+		A10000000000000000000003 /* Example/ExampleViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000003 /* Example/ExampleViewController.swift */; };
+		A10000000000000000000004 /* Example/MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000004 /* Example/MainViewController.swift */; };
+		A10000000000000000000005 /* Example/Utils.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000005 /* Example/Utils.swift */; };
+		A10000000000000000000006 /* KeyCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000006 /* KeyCenter.swift */; };
+		A20000000000000000000001 /* General/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000001 /* General/Assets.xcassets */; };
+		A20000000000000000000002 /* General/Base.lproj/LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000002 /* General/Base.lproj/LaunchScreen.storyboard */; };
+		A20000000000000000000003 /* General/Base.lproj/Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000003 /* General/Base.lproj/Main.storyboard */; };
+		A20000000000000000000004 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = F30000000000000000000001 /* Localizable.strings */; };
+		A20000000000000000000006 /* AgoraBeautyMaterial.bundle in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000006 /* AgoraBeautyMaterial.bundle */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -15,28 +26,19 @@
 		9238E07B153E608FE20653C6 /* Pods_BeautyView.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_BeautyView.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		AB011ACA2F22053500E5522C /* BeautyView.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BeautyView.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C2339E053B3DF6FD733AA193 /* Pods-BeautyView.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BeautyView.debug.xcconfig"; path = "Target Support Files/Pods-BeautyView/Pods-BeautyView.debug.xcconfig"; sourceTree = "<group>"; };
+		F10000000000000000000001 /* General/AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = General/AppDelegate.swift; sourceTree = "<group>"; };
+		F10000000000000000000002 /* General/SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = General/SceneDelegate.swift; sourceTree = "<group>"; };
+		F10000000000000000000003 /* Example/ExampleViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Example/ExampleViewController.swift; sourceTree = "<group>"; };
+		F10000000000000000000004 /* Example/MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Example/MainViewController.swift; sourceTree = "<group>"; };
+		F10000000000000000000005 /* Example/Utils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Example/Utils.swift; sourceTree = "<group>"; };
+		F10000000000000000000006 /* KeyCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyCenter.swift; sourceTree = "<group>"; };
+		F20000000000000000000001 /* General/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = General/Assets.xcassets; sourceTree = "<group>"; };
+		F20000000000000000000002 /* General/Base.lproj/LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = General/Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		F20000000000000000000003 /* General/Base.lproj/Main.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = General/Base.lproj/Main.storyboard; sourceTree = "<group>"; };
+		F20000000000000000000004 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = General/en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		F20000000000000000000005 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "General/zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		F20000000000000000000006 /* AgoraBeautyMaterial.bundle */ = {isa = PBXFileReference; lastKnownFileType = wrapper.cfbundle; path = AgoraBeautyMaterial.bundle; sourceTree = "<group>"; };
 /* End PBXFileReference section */
-
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		AB4400872F273A9800F04392 /* Exceptions for "BeautyView" folder in "BeautyView" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				General/Info.plist,
-			);
-			target = AB011AC92F22053500E5522C /* BeautyView */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
-/* Begin PBXFileSystemSynchronizedRootGroup section */
-		AB011ACC2F22053500E5522C /* BeautyView */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				AB4400872F273A9800F04392 /* Exceptions for "BeautyView" folder in "BeautyView" target */,
-			);
-			path = BeautyView;
-			sourceTree = "<group>";
-		};
-/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		AB011AC72F22053500E5522C /* Frameworks */ = {
@@ -85,6 +87,24 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		AB011ACC2F22053500E5522C /* BeautyView */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000001 /* General/AppDelegate.swift */,
+				F10000000000000000000002 /* General/SceneDelegate.swift */,
+				F10000000000000000000003 /* Example/ExampleViewController.swift */,
+				F10000000000000000000004 /* Example/MainViewController.swift */,
+				F10000000000000000000005 /* Example/Utils.swift */,
+				F10000000000000000000006 /* KeyCenter.swift */,
+				F20000000000000000000001 /* General/Assets.xcassets */,
+				F20000000000000000000002 /* General/Base.lproj/LaunchScreen.storyboard */,
+				F20000000000000000000003 /* General/Base.lproj/Main.storyboard */,
+				F30000000000000000000001 /* Localizable.strings */,
+				F20000000000000000000006 /* AgoraBeautyMaterial.bundle */,
+			);
+			path = BeautyView;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -102,9 +122,6 @@
 			buildRules = (
 			);
 			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				AB011ACC2F22053500E5522C /* BeautyView */,
 			);
 			name = BeautyView;
 			productName = BeautyView;
@@ -127,6 +144,7 @@
 				};
 			};
 			buildConfigurationList = AB011AC52F22053500E5522C /* Build configuration list for PBXProject "BeautyView" */;
+			compatibilityVersion = "Xcode 2.4";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -135,8 +153,6 @@
 				"zh-Hans",
 			);
 			mainGroup = AB011AC12F22053500E5522C;
-			minimizedProjectReferenceProxies = 1;
-			preferredProjectObjectVersion = 77;
 			productRefGroup = AB011ACB2F22053500E5522C /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -151,6 +167,11 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A20000000000000000000001 /* General/Assets.xcassets in Resources */,
+				A20000000000000000000002 /* General/Base.lproj/LaunchScreen.storyboard in Resources */,
+				A20000000000000000000003 /* General/Base.lproj/Main.storyboard in Resources */,
+				A20000000000000000000004 /* Localizable.strings in Resources */,
+				A20000000000000000000006 /* AgoraBeautyMaterial.bundle in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -220,10 +241,28 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000000000000000000001 /* General/AppDelegate.swift in Sources */,
+				A10000000000000000000002 /* General/SceneDelegate.swift in Sources */,
+				A10000000000000000000003 /* Example/ExampleViewController.swift in Sources */,
+				A10000000000000000000004 /* Example/MainViewController.swift in Sources */,
+				A10000000000000000000005 /* Example/Utils.swift in Sources */,
+				A10000000000000000000006 /* KeyCenter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		F30000000000000000000001 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				F20000000000000000000004 /* en */,
+				F20000000000000000000005 /* zh-Hans */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		AB011ADE2F22053700E5522C /* Debug */ = {
@@ -234,10 +273,10 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 3;
-				DEVELOPMENT_TEAM = 48TB6ZZL5S;
+				DEVELOPMENT_TEAM = G45FSA6ALC;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = BeautyView/General/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -259,10 +298,10 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 3;
-				DEVELOPMENT_TEAM = 48TB6ZZL5S;
+				DEVELOPMENT_TEAM = G45FSA6ALC;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = BeautyView/General/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -328,7 +367,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.2;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -385,7 +424,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.2;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;

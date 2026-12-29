@@ -24,6 +24,9 @@ class ExampleViewController: UIViewController {
     private let videoView = UIView()
     private var beautyView: ShengwangBeautyView?
     private let beautyMaterialPath: String
+    private let useV2Detector: Bool
+    private let enableFaceAuthenticity: Bool
+    private let showLandmark: Bool
     
     var enable: Bool = false {
         didSet {
@@ -79,8 +82,16 @@ class ExampleViewController: UIViewController {
     
     // MARK: - Initialization
     
-    init(beautyMaterialPath: String) {
+    init(
+        beautyMaterialPath: String,
+        useV2Detector: Bool = true,
+        enableFaceAuthenticity: Bool = true,
+        showLandmark: Bool = false
+    ) {
         self.beautyMaterialPath = beautyMaterialPath
+        self.useV2Detector = useV2Detector
+        self.enableFaceAuthenticity = enableFaceAuthenticity
+        self.showLandmark = showLandmark
         super.init(nibName: nil, bundle: nil)
     }
     
@@ -190,7 +201,18 @@ class ExampleViewController: UIViewController {
             videoView.bottomAnchor.constraint(equalTo: videoContainerView.bottomAnchor)
         ])
         
-        ShengwangBeautySDK.shared.initBeautySDK(rtcEngine: rtcEngine, materialBundlePath: beautyMaterialPath)
+        let initialized = ShengwangBeautySDK.shared.initBeautySDK(
+            rtcEngine: rtcEngine,
+            materialBundlePath: beautyMaterialPath,
+            useV2Detector: useV2Detector,
+            enableFaceAuthenticity: enableFaceAuthenticity,
+            showLandmark: showLandmark
+        )
+        guard initialized else {
+            print("❌ Beauty SDK initialization failed")
+            rtcEngine.stopPreview()
+            return
+        }
         ShengwangBeautySDK.shared.enable(enable)
         
         let canvas = AgoraRtcVideoCanvas()

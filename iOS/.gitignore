@@ -8,6 +8,7 @@ BeautyView/KeyCenter.swift
 Podfile.lock
 **/Pods/*
 **/xcuserdata/*
+BeautyView.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
 **/XCBuildData/
 
 AgoraRtcEngine_Special_iOS.podspec

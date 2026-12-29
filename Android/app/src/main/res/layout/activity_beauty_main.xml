@@ -58,6 +58,46 @@
 
             </com.google.android.material.textfield.TextInputLayout>
 
+            <RadioGroup
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:checkedButton="@id/rbV2"
+                android:orientation="horizontal">
+
+                <RadioButton
+                    android:id="@+id/rbV2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="v2"
+                    android:textColor="@android:color/white" />
+
+                <RadioButton
+                    android:id="@+id/rbLegacy"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="24dp"
+                    android:text="v1"
+                    android:textColor="@android:color/white" />
+            </RadioGroup>
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/switchFaceAuthenticity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:checked="true"
+                android:text="@string/face_authenticity_switch"
+                android:textColor="@android:color/white" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/switchShowLandmark"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="false"
+                android:text="@string/show_landmark_switch"
+                android:textColor="@android:color/white" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnJoinChannel"
                 android:layout_width="match_parent"

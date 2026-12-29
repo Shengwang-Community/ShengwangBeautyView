@@ -20,6 +20,9 @@ class BeautyMainActivity : BaseActivity<ActivityBeautyMainBinding>() {
         private const val FUNCTIONAL = "beauty_material_functional"
         const val EXTRA_CHANNEL_NAME = "channel_name"
         const val EXTRA_MATERIAL_PATH = "material_path"
+        const val EXTRA_USE_V2 = "use_v2_detector"
+        const val EXTRA_ENABLE_FACE_AUTHENTICITY = "enable_face_authenticity"
+        const val EXTRA_SHOW_LANDMARK = "show_landmark"
     }
 
     private lateinit var permissionHelp: PermissionHelp
@@ -63,6 +66,9 @@ class BeautyMainActivity : BaseActivity<ActivityBeautyMainBinding>() {
                     startActivity(Intent(this, BeautyExampleActivity::class.java).apply {
                         putExtra(EXTRA_CHANNEL_NAME, name)
                         putExtra(EXTRA_MATERIAL_PATH, materialPath)
+                        putExtra(EXTRA_USE_V2, binding.rbV2.isChecked)
+                        putExtra(EXTRA_ENABLE_FACE_AUTHENTICITY, binding.switchFaceAuthenticity.isChecked)
+                        putExtra(EXTRA_SHOW_LANDMARK, binding.switchShowLandmark.isChecked)
                     })
                 },
                 unGranted = { showToast("需要摄像头和麦克风权限", Toast.LENGTH_LONG) },

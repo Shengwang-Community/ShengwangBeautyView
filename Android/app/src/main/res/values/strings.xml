@@ -14,4 +14,6 @@
     <string name="channel_name_hint">请输入频道名称</string>
     <string name="join_channel_button">加入频道</string>
     <string name="loading_beauty_resources">正在加载美颜资源…</string>
+    <string name="face_authenticity_switch">开启误检过滤</string>
+    <string name="show_landmark_switch">显示人脸关键点</string>
 </resources>
