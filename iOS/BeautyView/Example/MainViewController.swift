@@ -9,7 +9,7 @@ import UIKit
 
 /// Main view controller
 /// Provides entry point to beauty feature demo
-class MainViewController: UIViewController {
+class MainViewController: UIViewController, UIDocumentPickerDelegate {
     
     // MARK: - Constants
     
@@ -25,6 +25,22 @@ class MainViewController: UIViewController {
         return control
     }()
     private let showLandmarkSwitch = UISwitch()
+    private var yuvSourceConfiguration: YUVSourceConfiguration?
+
+    private lazy var selectYUVButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.setTitle(NSLocalizedString("select_yuv_file", comment: ""), for: .normal)
+        button.addTarget(self, action: #selector(selectYUVFile), for: .touchUpInside)
+        return button
+    }()
+
+    private let yuvSourceLabel: UILabel = {
+        let label = UILabel()
+        label.text = NSLocalizedString("yuv_camera_source", comment: "")
+        label.textColor = .secondaryLabel
+        label.numberOfLines = 0
+        return label
+    }()
     
     private lazy var startPreviewButton: UIButton = {
         let button = UIButton(type: .system)
@@ -70,12 +86,18 @@ class MainViewController: UIViewController {
             detectorControl,
             makeSwitchRow(titleKey: "face_authenticity_switch", control: faceAuthenticitySwitch),
             makeSwitchRow(titleKey: "show_landmark_switch", control: showLandmarkSwitch),
+            selectYUVButton,
+            yuvSourceLabel,
             startPreviewButton
         ])
         options.axis = .vertical
         options.spacing = 16
         view.addSubview(options)
         options.translatesAutoresizingMaskIntoConstraints = false
+        yuvSourceLabel.isUserInteractionEnabled = true
+        yuvSourceLabel.addGestureRecognizer(
+            UITapGestureRecognizer(target: self, action: #selector(clearYUVSource))
+        )
         NSLayoutConstraint.activate([
             options.centerYAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerYAnchor),
             options.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 40),
@@ -101,6 +123,11 @@ class MainViewController: UIViewController {
     // MARK: - Actions
     
     @objc private func startPreviewButtonTapped() {
+        if yuvSourceConfiguration != nil {
+            // An external source does not require camera permission.
+            navigateToBeautyExample()
+            return
+        }
         permissionHelper.checkCameraAndMicPerms(
             granted: { [weak self] in
                 self?.navigateToBeautyExample()
@@ -119,6 +146,84 @@ class MainViewController: UIViewController {
         let name = detectorControl.selectedSegmentIndex == 0 ? "v2 external" : "v1 embedded"
         print("[Beauty] Selected face chain: \(name)")
     }
+
+    @objc private func selectYUVFile() {
+        let picker = UIDocumentPickerViewController(documentTypes: ["public.data"], in: .import)
+        picker.delegate = self
+        present(picker, animated: true)
+    }
+
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        guard let url = urls.first else { return }
+        let localURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("yuv-source-\(UUID().uuidString).yuv")
+        do {
+            try FileManager.default.copyItem(at: url, to: localURL)
+            showYUVConfiguration(for: localURL)
+        } catch {
+            showAlert(
+                title: NSLocalizedString("yuv_file_open_failed", comment: ""),
+                message: error.localizedDescription
+            )
+        }
+    }
+
+    private func showYUVConfiguration(for url: URL) {
+        let alert = UIAlertController(
+            title: NSLocalizedString("yuv_config_title", comment: ""),
+            message: NSLocalizedString("yuv_format_prompt", comment: ""),
+            preferredStyle: .alert
+        )
+        alert.addTextField { field in
+            field.placeholder = NSLocalizedString("yuv_width", comment: "")
+            field.text = "1280"
+            field.keyboardType = .numberPad
+        }
+        alert.addTextField { field in
+            field.placeholder = NSLocalizedString("yuv_height", comment: "")
+            field.text = "720"
+            field.keyboardType = .numberPad
+        }
+        alert.addTextField { field in
+            field.placeholder = NSLocalizedString("yuv_fps", comment: "")
+            field.text = "24"
+            field.keyboardType = .numberPad
+        }
+
+        let apply: (YUVFileFormat) -> Void = { [weak self, weak alert] format in
+            guard let self, let alert else { return }
+            let values = alert.textFields?.compactMap { Int($0.text ?? "") } ?? []
+            guard values.count == 3, values[0] > 0, values[1] > 0,
+                  values[0] % 2 == 0, values[1] % 2 == 0, (1...60).contains(values[2]) else {
+                self.showAlert(
+                    title: NSLocalizedString("yuv_config_invalid", comment: ""),
+                    message: NSLocalizedString("yuv_config_invalid", comment: "")
+                )
+                return
+            }
+            self.yuvSourceConfiguration = YUVSourceConfiguration(
+                fileURL: url,
+                width: values[0],
+                height: values[1],
+                fps: values[2],
+                format: format
+            )
+            self.yuvSourceLabel.text = String(
+                format: NSLocalizedString("yuv_source_selected", comment: ""),
+                "\(values[0])x\(values[1]) \(values[2])fps \(format.rawValue)"
+            )
+        }
+        alert.addAction(UIAlertAction(title: "I420", style: .default) { _ in apply(.i420) })
+        alert.addAction(UIAlertAction(title: "NV12", style: .default) { _ in apply(.nv12) })
+        alert.addAction(UIAlertAction(title: NSLocalizedString("cancel", comment: ""), style: .cancel))
+        present(alert, animated: true)
+    }
+
+    @objc private func clearYUVSource() {
+        guard yuvSourceConfiguration != nil else { return }
+        yuvSourceConfiguration = nil
+        yuvSourceLabel.text = NSLocalizedString("yuv_camera_source", comment: "")
+    }
     
     private func navigateToBeautyExample() {
         guard let beautyMaterialPath = getSandboxPath() else {
@@ -130,7 +235,8 @@ class MainViewController: UIViewController {
             beautyMaterialPath: beautyMaterialPath,
             useV2Detector: detectorControl.selectedSegmentIndex == 0,
             enableFaceAuthenticity: faceAuthenticitySwitch.isOn,
-            showLandmark: showLandmarkSwitch.isOn
+            showLandmark: showLandmarkSwitch.isOn,
+            yuvSourceConfiguration: yuvSourceConfiguration
         )
         navigationController?.pushViewController(beautyExampleVC, animated: true)
     }

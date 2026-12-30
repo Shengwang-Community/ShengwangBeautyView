@@ -99,6 +99,23 @@
                 android:textColor="@android:color/white" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSelectYuv"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/select_yuv_file"
+                android:textColor="@android:color/white" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/tvYuvSource"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/yuv_camera_source"
+                android:textColor="#AAAAAA" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnJoinChannel"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"

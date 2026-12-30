@@ -8,6 +8,7 @@ Demo 展示如何快速集成声网美颜功能。
 
 - **BeautyMainActivity.kt** - 主界面，提供频道名称输入和加入频道功能
 - **BeautyExampleActivity.kt** - 美颜功能使用示例，展示如何初始化和使用 BeautyManager
+- **YuvFileVideoSource.kt** - 读取原始 YUV420 文件并推送为外部视频源
 - **lib/** - 美颜 SDK 库模块，提供 `ShengwangBeautyManager` 和 `ShengwangBeautyView`
 
 ## ⚠️ 前置准备
@@ -24,7 +25,7 @@ Demo 展示如何快速集成声网美颜功能。
 ### 2. 资源校验机制
 
 应用启动时会自动进行资源校验：
-- 从随素材包一起发布的 `assets/zip.md5` 读取素材版本
+- 优先从 `assets/zip.md5` 读取素材版本；没有该文件时自动计算 `AgoraBeautyMaterial.zip` 的 MD5
 - 与上次成功解压后保存在 SharedPreferences 中的 MD5 对比
 - `AgoraBeautyMaterial` 目录或 `beauty_material_functional/config.json` 缺失时自动重新解压
 - MD5 变化时只更新根 `config.json` 和模板目录：`filter_*`/`sticker_*` 完整替换，其他模板只覆盖不删除，已有 `save.json` 会保留
@@ -67,6 +68,12 @@ app/agora-sdk/
 └── armeabi-v7a/
     └── *.so
 ```
+
+### 4. 运行自采集 YUV 视频源
+
+主界面点击“选择 YUV 源文件”，选择原始 YUV420 文件后填写宽度、高度、帧率，并选择 I420 (YUV420 planar) 或 NV12 (YUV420 semi-planar)。再次点击视频源文字可恢复摄像头模式。
+进入预览后，应用会按配置帧率循环读取文件并通过 Agora 外部视频源接口推送；文件播放到末尾后从第一帧循环。
+YUV 文件必须是无头裸数据，且每帧大小为 width * height * 3 / 2，宽高需为偶数。
 
 ## 🚀 快速开始
 

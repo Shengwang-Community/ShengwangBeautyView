@@ -14,6 +14,7 @@
 		A10000000000000000000004 /* Example/MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000004 /* Example/MainViewController.swift */; };
 		A10000000000000000000005 /* Example/Utils.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000005 /* Example/Utils.swift */; };
 		A10000000000000000000006 /* KeyCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000006 /* KeyCenter.swift */; };
+		A10000000000000000000007 /* Example/YUVFileVideoSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* Example/YUVFileVideoSource.swift */; };
 		A20000000000000000000001 /* General/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000001 /* General/Assets.xcassets */; };
 		A20000000000000000000002 /* General/Base.lproj/LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000002 /* General/Base.lproj/LaunchScreen.storyboard */; };
 		A20000000000000000000003 /* General/Base.lproj/Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000003 /* General/Base.lproj/Main.storyboard */; };
@@ -32,6 +33,7 @@
 		F10000000000000000000004 /* Example/MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Example/MainViewController.swift; sourceTree = "<group>"; };
 		F10000000000000000000005 /* Example/Utils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Example/Utils.swift; sourceTree = "<group>"; };
 		F10000000000000000000006 /* KeyCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyCenter.swift; sourceTree = "<group>"; };
+		F10000000000000000000007 /* Example/YUVFileVideoSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Example/YUVFileVideoSource.swift; sourceTree = "<group>"; };
 		F20000000000000000000001 /* General/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = General/Assets.xcassets; sourceTree = "<group>"; };
 		F20000000000000000000002 /* General/Base.lproj/LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = General/Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		F20000000000000000000003 /* General/Base.lproj/Main.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = General/Base.lproj/Main.storyboard; sourceTree = "<group>"; };
@@ -96,6 +98,7 @@
 				F10000000000000000000004 /* Example/MainViewController.swift */,
 				F10000000000000000000005 /* Example/Utils.swift */,
 				F10000000000000000000006 /* KeyCenter.swift */,
+				F10000000000000000000007 /* Example/YUVFileVideoSource.swift */,
 				F20000000000000000000001 /* General/Assets.xcassets */,
 				F20000000000000000000002 /* General/Base.lproj/LaunchScreen.storyboard */,
 				F20000000000000000000003 /* General/Base.lproj/Main.storyboard */,
@@ -247,6 +250,7 @@
 				A10000000000000000000004 /* Example/MainViewController.swift in Sources */,
 				A10000000000000000000005 /* Example/Utils.swift in Sources */,
 				A10000000000000000000006 /* KeyCenter.swift in Sources */,
+				A10000000000000000000007 /* Example/YUVFileVideoSource.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

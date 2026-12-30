@@ -24,6 +24,7 @@ import AgoraRtcKit
     
     private var rtcEngine: AgoraRtcEngineKit?
     private var beautyEffect: AgoraVideoEffectObject?
+    private var beautySourceType: AgoraMediaSourceType = .primaryCamera
     
     private var beautyEnable = false
     private var filterEnable = false
@@ -1046,7 +1047,8 @@ import AgoraRtcKit
         materialBundlePath: String,
         useV2Detector: Bool,
         enableFaceAuthenticity: Bool = true,
-        showLandmark: Bool = false
+        showLandmark: Bool = false,
+        sourceType: AgoraMediaSourceType = .primaryCamera
     ) -> Bool {
         guard !materialBundlePath.isEmpty, FileManager.default.fileExists(atPath: materialBundlePath) else {
             print("[BeautySDK] ERROR: Invalid or missing material bundle path: \(materialBundlePath)")
@@ -1071,7 +1073,8 @@ import AgoraRtcKit
             rtcEngine: rtcEngine,
             useV2Detector: useV2Detector,
             enableFaceAuthenticity: enableFaceAuthenticity,
-            showLandmark: showLandmark
+            showLandmark: showLandmark,
+            sourceType: sourceType
         )
     }
     
@@ -1085,16 +1088,18 @@ import AgoraRtcKit
         rtcEngine: AgoraRtcEngineKit,
         useV2Detector: Bool,
         enableFaceAuthenticity: Bool,
-        showLandmark: Bool
+        showLandmark: Bool,
+        sourceType: AgoraMediaSourceType
     ) -> Bool {
         self.rtcEngine = rtcEngine
+        self.beautySourceType = sourceType
         
         // Enable extension
         let ret = rtcEngine.enableExtension(
             withVendor: "agora_video_filters_clear_vision",
             extension: "clear_vision",
             enabled: true,
-            sourceType: .primaryCamera
+            sourceType: sourceType
         )
         
         if ret != 0 {
@@ -1122,7 +1127,7 @@ import AgoraRtcKit
                 extension: "clear_vision",
                 key: key,
                 value: value,
-                sourceType: .primaryCamera
+                sourceType: sourceType
             )
             if result != 0 {
                 print("[BeautySDK] Failed to configure \(key)=\(value), errorCode: \(result)")
@@ -1135,7 +1140,7 @@ import AgoraRtcKit
         // iOS: agorakit.createVideoEffectObject(bundlePath:sourceType:)
         beautyEffect = rtcEngine.createVideoEffectObject(
             bundlePath: materialPath,
-            sourceType: .primaryCamera
+            sourceType: sourceType
         )
         
         if beautyEffect == nil {
@@ -1144,7 +1149,7 @@ import AgoraRtcKit
             return false
         }
 
-        setShowLandmark(showLandmark)
+        setShowLandmark(showLandmark, sourceType: sourceType)
         
         // Enable beauty by default
         enable(true)
@@ -1157,13 +1162,14 @@ import AgoraRtcKit
         return true
     }
 
-    private func setShowLandmark(_ enable: Bool) {
+    private func setShowLandmark(_ enable: Bool, sourceType: AgoraMediaSourceType? = nil) {
         let value = enable ? "{\"show_landmark\":true}" : "{\"show_landmark\":false}"
         let result = rtcEngine?.setExtensionPropertyWithVendor(
             "agora_video_filters_clear_vision",
             extension: "clear_vision",
             key: "debug_param",
-            value: value
+            value: value,
+            sourceType: sourceType ?? beautySourceType
         )
         if result != 0 {
             print("[BeautySDK] Failed to set show_landmark=\(enable), errorCode: \(String(describing: result))")
@@ -1183,10 +1189,11 @@ import AgoraRtcKit
             withVendor: "agora_video_filters_clear_vision",
             extension: "clear_vision",
             enabled: false,
-            sourceType: .primaryCamera
+            sourceType: beautySourceType
         )
         
         rtcEngine = nil
+        beautySourceType = .primaryCamera
         beautyEffect = nil
         beautyEnable = false
         filterEnable = false

@@ -2,6 +2,7 @@ package cn.shengwang.videobeauty
 
 import android.os.Handler
 import android.os.Looper
+import android.net.Uri
 import android.util.Log
 import android.view.TextureView
 import android.view.View
@@ -36,6 +37,7 @@ class BeautyExampleActivity : BaseActivity<ActivityBeautyExampleBinding>() {
     private var channelName: String? = null
     private var materialPath: String? = null
     private var uid: Int = 0 // RTC 用户 ID
+    private var yuvSource: YuvFileVideoSource? = null
 
     companion object {
         const val EXTRA_CHANNEL_NAME = "channel_name"
@@ -129,6 +131,40 @@ class BeautyExampleActivity : BaseActivity<ActivityBeautyExampleBinding>() {
 
         rtcEngine = createRtcEngine()
 
+        val yuvUri = intent.getStringExtra(BeautyMainActivity.EXTRA_YUV_URI)?.let(Uri::parse)
+        if (yuvUri != null) {
+            val width = intent.getIntExtra(BeautyMainActivity.EXTRA_YUV_WIDTH, 0)
+            val height = intent.getIntExtra(BeautyMainActivity.EXTRA_YUV_HEIGHT, 0)
+            val fps = intent.getIntExtra(BeautyMainActivity.EXTRA_YUV_FPS, 0)
+            val format = intent.getStringExtra(BeautyMainActivity.EXTRA_YUV_FORMAT)
+                ?.let { runCatching { YuvFormat.valueOf(it) }.getOrNull() }
+            if (width > 0 && height > 0 && fps in 1..60 && format != null) {
+                val result = rtcEngine?.setExternalVideoSource(
+                    true,
+                    false,
+                    Constants.ExternalVideoSourceType.VIDEO_FRAME
+                )
+                Log.d(TAG, "Enabled custom YUV video source, result=$result")
+                if (result == Constants.ERR_OK) {
+                    yuvSource = YuvFileVideoSource(
+                        contentResolver,
+                        rtcEngine!!,
+                        YuvSourceConfig(yuvUri, width, height, fps, format)
+                    )
+                    mBinding?.tvSwitchCamera?.isEnabled = false
+                    Log.d(TAG, "Using external YUV source: ${width}x${height} ${fps}fps ${format.label}")
+                } else {
+                    Log.e(TAG, "Unable to enable custom YUV source, errorCode=$result")
+                    rtcEngine?.setExternalVideoSource(
+                        false,
+                        false,
+                        Constants.ExternalVideoSourceType.VIDEO_FRAME
+                    )
+                }
+            } else {
+                Log.e(TAG, "Invalid YUV source configuration; falling back to camera")
+            }
+        }
         val path = materialPath ?: run {
             Log.e(TAG, "Material path is null, cannot initialize beauty SDK")
             return
@@ -142,12 +178,18 @@ class BeautyExampleActivity : BaseActivity<ActivityBeautyExampleBinding>() {
             BeautyMainActivity.EXTRA_ENABLE_FACE_AUTHENTICITY, true
         )
         val showLandmark = intent.getBooleanExtra(BeautyMainActivity.EXTRA_SHOW_LANDMARK, false)
+        val sourceType = if (yuvSource != null) {
+            Constants.MediaSourceType.CUSTOM_VIDEO_SOURCE
+        } else {
+            Constants.MediaSourceType.PRIMARY_CAMERA_SOURCE
+        }
         val success = ShengwangBeautyManager.initBeautySDK(
             path,
             rtcEngine!!,
             useV2Detector = useV2,
             enableFaceAuthenticity = enableFaceAuthenticity,
-            showLandmark = showLandmark
+            showLandmark = showLandmark,
+            sourceType = sourceType
         )
         if (success) {
             // 初始化成功后，默认开启美颜
@@ -225,7 +267,12 @@ class BeautyExampleActivity : BaseActivity<ActivityBeautyExampleBinding>() {
         super.onResume()
         // 如果已初始化，则开始预览并加入频道
         if (isInitialized && rtcEngine != null) {
-            rtcEngine?.startPreview()
+            val source = if (yuvSource != null) {
+                Constants.VideoSourceType.VIDEO_SOURCE_CUSTOM
+            } else {
+                Constants.VideoSourceType.VIDEO_SOURCE_CAMERA_PRIMARY
+            }
+            rtcEngine?.startPreview(source)
         }
     }
 
@@ -234,11 +281,13 @@ class BeautyExampleActivity : BaseActivity<ActivityBeautyExampleBinding>() {
      */
     private fun joinChannel() {
         val name = channelName ?: return
+        val usingExternalSource = yuvSource != null
         val options = ChannelMediaOptions().apply {
             clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
             autoSubscribeAudio = true
             publishMicrophoneTrack = true
-            publishCameraTrack = true
+            publishCameraTrack = !usingExternalSource
+            publishCustomVideoTrack = usingExternalSource
         }
         val result = rtcEngine?.joinChannel(null, name, uid, options) ?: -1
         if (result == Constants.ERR_OK) {
@@ -250,13 +299,25 @@ class BeautyExampleActivity : BaseActivity<ActivityBeautyExampleBinding>() {
         val videoView = TextureView(this).apply {
             mBinding?.flVideoContainer?.addView(this)
         }
-        rtcEngine?.setupLocalVideo(VideoCanvas(videoView, Constants.RENDER_MODE_HIDDEN, 0))
+        val canvas = VideoCanvas(videoView, Constants.RENDER_MODE_HIDDEN, 0).apply {
+            if (usingExternalSource) {
+                sourceType = Constants.VideoSourceType.VIDEO_SOURCE_CUSTOM.value
+            }
+        }
+        rtcEngine?.setupLocalVideo(canvas)
 
         val encoderConfig = VideoEncoderConfiguration().apply {
             dimensions = VideoEncoderConfiguration.VD_1280x720
             frameRate = 24
         }
         rtcEngine?.setVideoEncoderConfiguration(encoderConfig)
+        val source = if (usingExternalSource) {
+            Constants.VideoSourceType.VIDEO_SOURCE_CUSTOM
+        } else {
+            Constants.VideoSourceType.VIDEO_SOURCE_CAMERA_PRIMARY
+        }
+        rtcEngine?.startPreview(source)
+        yuvSource?.start()
     }
 
 
@@ -270,9 +331,21 @@ class BeautyExampleActivity : BaseActivity<ActivityBeautyExampleBinding>() {
         super.onDestroy()
         if (isInitialized && rtcEngine != null) {
             isInitialized = false
+            val wasUsingExternalSource = yuvSource != null
+            yuvSource?.stop()
+            yuvSource = null
             // 销毁美颜 SDK
             ShengwangBeautyManager.unInitBeautySDK()
-            rtcEngine?.stopPreview()
+            rtcEngine?.setExternalVideoSource(
+                false,
+                false,
+                Constants.ExternalVideoSourceType.VIDEO_FRAME
+            )
+            if (wasUsingExternalSource) {
+                rtcEngine?.stopPreview(Constants.VideoSourceType.VIDEO_SOURCE_CUSTOM)
+            } else {
+                rtcEngine?.stopPreview()
+            }
             rtcEngine?.leaveChannel()
             
             rtcEngine = null

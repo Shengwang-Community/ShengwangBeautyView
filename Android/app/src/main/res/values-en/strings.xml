@@ -17,4 +17,14 @@
     <string name="loading_beauty_resources">Loading beauty resources…</string>
     <string name="face_authenticity_switch">Enable false-positive filtering</string>
     <string name="show_landmark_switch">Show face landmarks</string>
+    <string name="select_yuv_file">Select YUV source file</string>
+    <string name="yuv_camera_source">Current video source: Camera</string>
+    <string name="yuv_source_selected">Current video source: %1$s</string>
+    <string name="yuv_config_title">Configure YUV source</string>
+    <string name="yuv_width">Width</string>
+    <string name="yuv_height">Height</string>
+    <string name="yuv_fps">Frame rate</string>
+    <string name="yuv_format">Format</string>
+    <string name="yuv_config_invalid">Invalid YUV parameters</string>
+    <string name="yuv_file_open_failed">Unable to open YUV file</string>
 </resources>

@@ -27,6 +27,8 @@ class ExampleViewController: UIViewController {
     private let useV2Detector: Bool
     private let enableFaceAuthenticity: Bool
     private let showLandmark: Bool
+    private let yuvSourceConfiguration: YUVSourceConfiguration?
+    private var yuvSource: YUVFileVideoSource?
     
     var enable: Bool = false {
         didSet {
@@ -86,12 +88,14 @@ class ExampleViewController: UIViewController {
         beautyMaterialPath: String,
         useV2Detector: Bool = true,
         enableFaceAuthenticity: Bool = true,
-        showLandmark: Bool = false
+        showLandmark: Bool = false,
+        yuvSourceConfiguration: YUVSourceConfiguration? = nil
     ) {
         self.beautyMaterialPath = beautyMaterialPath
         self.useV2Detector = useV2Detector
         self.enableFaceAuthenticity = enableFaceAuthenticity
         self.showLandmark = showLandmark
+        self.yuvSourceConfiguration = yuvSourceConfiguration
         super.init(nibName: nil, bundle: nil)
     }
     
@@ -111,7 +115,11 @@ class ExampleViewController: UIViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         // Stop preview
-        rtcEngine?.stopPreview()
+        if yuvSourceConfiguration == nil {
+            rtcEngine?.stopPreview()
+        } else {
+            rtcEngine?.stopPreview(.custom)
+        }
     }
     
     deinit {
@@ -187,6 +195,9 @@ class ExampleViewController: UIViewController {
         config.appId = appId
         config.eventDelegate = self
         let rtcEngine = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
+        if yuvSourceConfiguration != nil {
+            rtcEngine.setExternalVideoSource(true, useTexture: false, sourceType: .videoFrame)
+        }
         rtcEngine.enableVideo()
         self.rtcEngine = rtcEngine
         self.enable = true
@@ -206,7 +217,8 @@ class ExampleViewController: UIViewController {
             materialBundlePath: beautyMaterialPath,
             useV2Detector: useV2Detector,
             enableFaceAuthenticity: enableFaceAuthenticity,
-            showLandmark: showLandmark
+            showLandmark: showLandmark,
+            sourceType: yuvSourceConfiguration == nil ? .primaryCamera : .customVideo
         )
         guard initialized else {
             print("❌ Beauty SDK initialization failed")
@@ -219,6 +231,7 @@ class ExampleViewController: UIViewController {
         canvas.view = self.videoView
         canvas.renderMode = .hidden
         canvas.mirrorMode = .auto
+        canvas.sourceType = yuvSourceConfiguration == nil ? .camera : .custom
         rtcEngine.setupLocalVideo(canvas)
         
         // Switch VideoEncoder config
@@ -226,8 +239,15 @@ class ExampleViewController: UIViewController {
         encoderConfig.dimensions = CGSize(width: 720, height: 1280)
         encoderConfig.frameRate = 24
         rtcEngine.setVideoEncoderConfiguration(encoderConfig)
-        
-        rtcEngine.startPreview()
+        if yuvSourceConfiguration != nil {
+            switchCameraButton.isEnabled = false
+        }
+        let previewSource: AgoraVideoSourceType = yuvSourceConfiguration == nil ? .camera : .custom
+        rtcEngine.startPreview(previewSource)
+        if let yuvSourceConfiguration {
+            yuvSource = YUVFileVideoSource(engine: rtcEngine, configuration: yuvSourceConfiguration)
+            yuvSource?.start()
+        }
         
         // Setup beauty control view
         let beautyView = ShengwangBeautyView(frame: .zero)
@@ -292,7 +312,13 @@ class ExampleViewController: UIViewController {
     private func cleanup() {
         guard let rtcEngine = rtcEngine else { return }
         
-        rtcEngine.stopPreview()
+        if yuvSourceConfiguration == nil {
+            rtcEngine.stopPreview()
+        } else {
+            rtcEngine.stopPreview(.custom)
+        }
+        yuvSource?.stop()
+        yuvSource = nil
         
         let canvas = AgoraRtcVideoCanvas()
         canvas.view = nil
@@ -301,6 +327,9 @@ class ExampleViewController: UIViewController {
         videoView.removeFromSuperview()
         
         ShengwangBeautySDK.shared.unInitBeautySDK()
+        if yuvSourceConfiguration != nil {
+            rtcEngine.setExternalVideoSource(false, useTexture: false, sourceType: .videoFrame)
+        }
         self.rtcEngine = nil
         
         UIApplication.shared.isIdleTimerDisabled = false

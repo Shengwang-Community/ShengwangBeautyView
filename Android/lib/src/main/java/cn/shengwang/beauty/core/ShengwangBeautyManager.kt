@@ -22,6 +22,7 @@ object ShengwangBeautyManager {
     private const val TAG = "ShengwangBeautyManager"
     private var rtcEngine: RtcEngine? = null
     private var beautyEffect: IVideoEffectObject? = null
+    private var beautySourceType = Constants.MediaSourceType.PRIMARY_CAMERA_SOURCE
 
     private var beautyEnable = false
     private var filterEnable = false
@@ -76,14 +77,16 @@ object ShengwangBeautyManager {
 
     fun initBeautySDK(materialPath: String, rtcEngine: RtcEngine, context: android.content.Context? = null,
                       useV2Detector: Boolean, enableFaceAuthenticity: Boolean = true,
-                      showLandmark: Boolean = false): Boolean {
+                      showLandmark: Boolean = false,
+                      sourceType: Constants.MediaSourceType = Constants.MediaSourceType.PRIMARY_CAMERA_SOURCE): Boolean {
         this.rtcEngine = rtcEngine
+        this.beautySourceType = sourceType
         if (context != null) {
             this.appContext = context.applicationContext
         }
         // Enable extension (may already be enabled, but it's safe to call again)
         val ret = rtcEngine.enableExtension(
-            "agora_video_filters_clear_vision", "clear_vision", true, Constants.MediaSourceType.PRIMARY_CAMERA_SOURCE
+            "agora_video_filters_clear_vision", "clear_vision", true, sourceType
         )
         if (ret != Constants.ERR_OK) {
             Log.e(TAG, "enableExtension failed: errorMsg:${RtcEngine.getErrorDescription(ret)},errorCode:$ret")
@@ -106,7 +109,7 @@ object ShengwangBeautyManager {
         for ((key, value) in faceOptions) {
             val result = rtcEngine.setExtensionProperty(
                 "agora_video_filters_clear_vision", "clear_vision", key, value,
-                Constants.MediaSourceType.PRIMARY_CAMERA_SOURCE
+                sourceType
             )
             if (result != Constants.ERR_OK) {
                 Log.e(TAG, "Failed to configure $key=$value, errorCode:$result")
@@ -116,7 +119,7 @@ object ShengwangBeautyManager {
         }
 
         // Create VideoEffectObject after all model initialization options are set.
-        beautyEffect = rtcEngine.createVideoEffectObject(materialPath, Constants.MediaSourceType.PRIMARY_CAMERA_SOURCE)
+        beautyEffect = rtcEngine.createVideoEffectObject(materialPath, sourceType)
         if (beautyEffect == null) {
             Log.e(TAG, "Failed to create VideoEffectObject")
             this.rtcEngine = null
@@ -153,12 +156,13 @@ object ShengwangBeautyManager {
                 "agora_video_filters_clear_vision",
                 "clear_vision",
                 false,
-                Constants.MediaSourceType.PRIMARY_CAMERA_SOURCE
+                beautySourceType
             )
         } catch (e: Exception) {
             Log.e(TAG, "Error during unInitBeautySDK", e)
         } finally {
             rtcEngine = null
+            beautySourceType = Constants.MediaSourceType.PRIMARY_CAMERA_SOURCE
             // Clear beautyEffect reference
             beautyEffect = null
             
@@ -198,7 +202,7 @@ object ShengwangBeautyManager {
         debugObj.put("show_landmark", enable)
         val result = rtcEngine?.setExtensionProperty(
             "agora_video_filters_clear_vision", "clear_vision",
-            "debug_param", debugObj.toString()
+            "debug_param", debugObj.toString(), beautySourceType
         )
         if (result != Constants.ERR_OK) {
             Log.w(TAG, "Failed to set show_landmark=$enable, errorCode=$result")

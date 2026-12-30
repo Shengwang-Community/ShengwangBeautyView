@@ -15,6 +15,17 @@
 "Beauty View Example" = "美颜视图示例";
 "face_authenticity_switch" = "开启误检过滤";
 "show_landmark_switch" = "显示人脸关键点";
+"select_yuv_file" = "选择 YUV 源文件";
+"yuv_camera_source" = "当前视频源：摄像头（点击可清除 YUV 源）";
+"yuv_source_selected" = "当前视频源：%@";
+"yuv_config_title" = "配置 YUV 源";
+"yuv_format_prompt" = "填写宽度、高度和帧率后选择原始 YUV 格式。";
+"yuv_width" = "宽度";
+"yuv_height" = "高度";
+"yuv_fps" = "帧率";
+"yuv_config_invalid" = "YUV 参数无效";
+"yuv_file_open_failed" = "无法打开 YUV 文件";
+"cancel" = "取消";
 
 /* Alert */
 "beauty_setting_saved_info" = "已保存";

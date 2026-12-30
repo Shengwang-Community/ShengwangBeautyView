@@ -16,4 +16,14 @@
     <string name="loading_beauty_resources">正在加载美颜资源…</string>
     <string name="face_authenticity_switch">开启误检过滤</string>
     <string name="show_landmark_switch">显示人脸关键点</string>
+    <string name="select_yuv_file">选择 YUV 源文件</string>
+    <string name="yuv_camera_source">当前视频源：摄像头</string>
+    <string name="yuv_source_selected">当前视频源：%1$s</string>
+    <string name="yuv_config_title">配置 YUV 源</string>
+    <string name="yuv_width">宽度</string>
+    <string name="yuv_height">高度</string>
+    <string name="yuv_fps">帧率</string>
+    <string name="yuv_format">格式</string>
+    <string name="yuv_config_invalid">YUV 参数无效</string>
+    <string name="yuv_file_open_failed">无法打开 YUV 文件</string>
 </resources>

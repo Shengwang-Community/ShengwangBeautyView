@@ -2,14 +2,25 @@ package cn.shengwang.videobeauty
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.util.Log
 import android.view.View
+import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.Spinner
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
+import androidx.core.view.setPadding
 import cn.shengwang.beauty.demo.utils.PermissionHelp
 import cn.shengwang.videobeauty.databinding.ActivityBeautyMainBinding
 import cn.shengwang.videobeauty.utils.FileUtil
 import kotlinx.coroutines.*
 import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
+import java.util.Locale
 import androidx.core.content.edit
 
 class BeautyMainActivity : BaseActivity<ActivityBeautyMainBinding>() {
@@ -23,6 +34,11 @@ class BeautyMainActivity : BaseActivity<ActivityBeautyMainBinding>() {
         const val EXTRA_USE_V2 = "use_v2_detector"
         const val EXTRA_ENABLE_FACE_AUTHENTICITY = "enable_face_authenticity"
         const val EXTRA_SHOW_LANDMARK = "show_landmark"
+        const val EXTRA_YUV_URI = "yuv_uri"
+        const val EXTRA_YUV_WIDTH = "yuv_width"
+        const val EXTRA_YUV_HEIGHT = "yuv_height"
+        const val EXTRA_YUV_FPS = "yuv_fps"
+        const val EXTRA_YUV_FORMAT = "yuv_format"
     }
 
     private lateinit var permissionHelp: PermissionHelp
@@ -30,6 +46,11 @@ class BeautyMainActivity : BaseActivity<ActivityBeautyMainBinding>() {
     private var materialPath = ""
     private var isLoaded = false
     private var lastClickTime = 0L
+    private var yuvSourceConfig: YuvSourceConfig? = null
+
+    private val yuvFilePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { showYuvConfigDialog(it) }
+    }
 
     override fun getViewBinding() = ActivityBeautyMainBinding.inflate(layoutInflater)
 
@@ -46,6 +67,17 @@ class BeautyMainActivity : BaseActivity<ActivityBeautyMainBinding>() {
         binding.etChannelName.setText(channel)
         binding.etChannelName.setSelection(channel.length)
 
+        binding.btnSelectYuv.setOnClickListener {
+            yuvFilePicker.launch(arrayOf("video/yuv", "application/octet-stream", "*/*"))
+        }
+        binding.tvYuvSource.setOnClickListener {
+            if (yuvSourceConfig != null) {
+                yuvSourceConfig = null
+                binding.tvYuvSource.setText(R.string.yuv_camera_source)
+                showToast(getString(R.string.yuv_camera_source))
+            }
+        }
+
         binding.btnJoinChannel.setOnClickListener {
             if (System.currentTimeMillis() - lastClickTime < 2000) return@setOnClickListener
             lastClickTime = System.currentTimeMillis()
@@ -61,18 +93,88 @@ class BeautyMainActivity : BaseActivity<ActivityBeautyMainBinding>() {
                 return@setOnClickListener
             }
 
-            permissionHelp.checkCameraAndMicPerms(
-                granted = {
-                    startActivity(Intent(this, BeautyExampleActivity::class.java).apply {
-                        putExtra(EXTRA_CHANNEL_NAME, name)
-                        putExtra(EXTRA_MATERIAL_PATH, materialPath)
-                        putExtra(EXTRA_USE_V2, binding.rbV2.isChecked)
-                        putExtra(EXTRA_ENABLE_FACE_AUTHENTICITY, binding.switchFaceAuthenticity.isChecked)
-                        putExtra(EXTRA_SHOW_LANDMARK, binding.switchShowLandmark.isChecked)
-                    })
-                },
-                unGranted = { showToast("需要摄像头和麦克风权限", Toast.LENGTH_LONG) },
-                force = false
+            val openBeauty = {
+                startActivity(Intent(this, BeautyExampleActivity::class.java).apply {
+                    putExtra(EXTRA_CHANNEL_NAME, name)
+                    putExtra(EXTRA_MATERIAL_PATH, materialPath)
+                    putExtra(EXTRA_USE_V2, binding.rbV2.isChecked)
+                    putExtra(EXTRA_ENABLE_FACE_AUTHENTICITY, binding.switchFaceAuthenticity.isChecked)
+                    putExtra(EXTRA_SHOW_LANDMARK, binding.switchShowLandmark.isChecked)
+                    yuvSourceConfig?.let { source ->
+                        putExtra(EXTRA_YUV_URI, source.uri.toString())
+                        putExtra(EXTRA_YUV_WIDTH, source.width)
+                        putExtra(EXTRA_YUV_HEIGHT, source.height)
+                        putExtra(EXTRA_YUV_FPS, source.fps)
+                        putExtra(EXTRA_YUV_FORMAT, source.format.name)
+                    }
+                })
+            }
+            if (yuvSourceConfig != null) {
+                // An external source does not require camera permission.
+                openBeauty()
+            } else {
+                permissionHelp.checkCameraAndMicPerms(
+                    granted = openBeauty,
+                    unGranted = { showToast("需要摄像头和麦克风权限", Toast.LENGTH_LONG) },
+                    force = false
+                )
+            }
+        }
+    }
+
+    private fun showYuvConfigDialog(uri: Uri) {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24)
+        }
+        val width = numberInput("${getString(R.string.yuv_width)} (1280)", "1280")
+        val height = numberInput("${getString(R.string.yuv_height)} (720)", "720")
+        val fps = numberInput("${getString(R.string.yuv_fps)} (24)", "24")
+        val format = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@BeautyMainActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                YuvFormat.values().map { it.label }
+            )
+        }
+        container.addView(width)
+        container.addView(height)
+        container.addView(fps)
+        container.addView(format)
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.yuv_config_title)
+            .setView(container)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val parsedWidth = width.text.toString().toIntOrNull()
+                val parsedHeight = height.text.toString().toIntOrNull()
+                val parsedFps = fps.text.toString().toIntOrNull()
+                if (parsedWidth == null || parsedHeight == null || parsedFps == null ||
+                    parsedWidth <= 0 || parsedHeight <= 0 || parsedWidth % 2 != 0 ||
+                    parsedHeight % 2 != 0 || parsedFps !in 1..60
+                ) {
+                    showToast(getString(R.string.yuv_config_invalid), Toast.LENGTH_LONG)
+                    return@setPositiveButton
+                }
+                val selected = YuvFormat.values()[format.selectedItemPosition]
+                yuvSourceConfig = YuvSourceConfig(uri, parsedWidth, parsedHeight, parsedFps, selected)
+                mBinding?.tvYuvSource?.text = getString(
+                    R.string.yuv_source_selected,
+                    "${parsedWidth}x${parsedHeight} ${parsedFps}fps ${selected.label}"
+                )
+            }
+            .show()
+    }
+
+    private fun numberInput(hint: String, value: String): EditText {
+        return EditText(this).apply {
+            this.hint = hint
+            setText(value)
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
             )
         }
     }
@@ -99,12 +201,30 @@ class BeautyMainActivity : BaseActivity<ActivityBeautyMainBinding>() {
         val materialDir = File(filesDir, MATERIAL)
         migrateLegacyMaterial(materialDir)
 
-        val expectedMd5 = runCatching {
-            assets.open("zip.md5").bufferedReader().use { it.readText().trim() }
-        }.getOrNull()?.takeIf { it.isNotEmpty() } ?: run {
-            Log.e(TAG, "无法读取美颜资源包 MD5")
-            return null
+        // zip.md5 是可选的；缺失或内容无效时直接计算 ZIP 的 MD5，避免素材包因
+        // 没有随包携带版本文件而无法初始化。
+        val suppliedMd5 = try {
+            assets.open("zip.md5").bufferedReader().use { it.readText() }
+                .trim().removePrefix("\uFEFF").trim()
+        } catch (_: IOException) {
+            null
         }
+        val expectedMd5 = suppliedMd5?.takeIf { it.matches(Regex("[0-9a-fA-F]{32}")) }
+            ?.lowercase(Locale.ROOT) ?: try {
+                val digest = MessageDigest.getInstance("MD5")
+                assets.open("$MATERIAL.zip").use { input ->
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    var count = input.read(buffer)
+                    while (count != -1) {
+                        digest.update(buffer, 0, count)
+                        count = input.read(buffer)
+                    }
+                }
+                digest.digest().joinToString("") { "%02x".format(it) }
+            } catch (e: IOException) {
+                Log.e(TAG, "无法读取美颜资源包 $MATERIAL.zip", e)
+                return null
+            }
         val savedMd5 = prefs.getString("md5", null)
         val ready = isMaterialReady(materialDir)
 

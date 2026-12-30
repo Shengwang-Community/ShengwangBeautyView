@@ -110,7 +110,7 @@ object FileUtil {
 
                     // 模型也随素材包更新；否则升级 APK 后会继续使用缓存中的旧模型。
                     val isModel = name.startsWith("beauty_material_functional/model/")
-                    if (!filterOnly || isFilterOrSticker(name) || isModel) {
+                    if (!templatesOnly || isTemplateOrConfig(name) || isModel) {
                         val target = File(destination, name).canonicalFile
                         check(target.path.startsWith(destinationPrefix)) {
                             "ZIP entry is outside extraction directory: $name"

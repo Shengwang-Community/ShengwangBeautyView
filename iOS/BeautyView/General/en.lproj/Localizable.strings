@@ -15,6 +15,17 @@
 "Beauty View Example" = "Beauty View Example";
 "face_authenticity_switch" = "Enable false-positive filtering";
 "show_landmark_switch" = "Show face landmarks";
+"select_yuv_file" = "Select YUV source file";
+"yuv_camera_source" = "Current video source: Camera (tap to clear YUV source)";
+"yuv_source_selected" = "Current video source: %@";
+"yuv_config_title" = "Configure YUV source";
+"yuv_format_prompt" = "Choose the raw YUV format after entering width, height, and frame rate.";
+"yuv_width" = "Width";
+"yuv_height" = "Height";
+"yuv_fps" = "Frame rate";
+"yuv_config_invalid" = "Invalid YUV parameters";
+"yuv_file_open_failed" = "Unable to open YUV file";
+"cancel" = "Cancel";
 
 /* Alert */
 "beauty_setting_saved_info" = "Beauty settings saved";
